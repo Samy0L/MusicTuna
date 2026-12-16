@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Paleta MusicMind, păstrată în MusicTuna: grafit închis cu accent turcoaz. */
+@theme {
+  --color-bg: #080f14;
+  --color-surface: #15252d;
+  --color-elevated: #1d3038;
+  --color-line: #29424a;
+  --color-accent: #1ed9be;
+  --color-ink: #f2f6f6;
+  --color-muted: #9eafb4;
+  --color-warn: #f0b54b;
+  --color-danger: #ee4d68;
+  --color-violet: #b6a4ee;
+  --font-sans: "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--color-bg);
+}
+
+/* Focus vizibil pentru tastatură pe toate elementele interactive. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
