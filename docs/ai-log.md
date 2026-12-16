@@ -97,6 +97,24 @@ folosește `docker build`/`docker run`, nu Compose. A verificat comenzile și a 
 **Rămâne deschis:** containerul vechi se oprește o singură dată cu `docker compose up -d --build --remove-orphans`.
 Apoi `docker compose exec app sh` merge pe proiectul principal.
 
+**Continuare (cu acordul meu):** agentul a rulat `docker compose up -d --build --remove-orphans`. `musictuna-web-1` a
+fost înlocuit de `musictuna-app-1` pe 8080, iar `docker compose exec app sh` merge.
+
+## 2026-12-16: `cerinte.md` actualizat după publicarea pe Pages
+
+**Cerere:** care e stadiul proiectului; apoi actualizează `cerinte.md`.
+**Ce a făcut agentul:** a verificat starea repo-ului și a publicării. A scos din „Ce rămâne de făcut” pașii deja
+făcuți (unirea ramurii, push-ul, activarea Pages) și a trecut adresa Pages în tabel.
+**Verificare (agent):**
+
+- `main` e identic cu `origin/main`; `vue-migrare` e unită în `main`.
+- API-ul public GitHub: „Verificare” și „Publicare GitHub Pages” au trecut pe ultimul commit.
+- <https://samy0l.github.io/MusicTuna/> încarcă fișierele compilate din `/MusicTuna/assets/`. În Chromium (Playwright),
+  `/cantari/nou` afișează „Cântare nouă” și formularul. Codul HTTP e 404, pentru că Pages servește `404.html`.
+- `npm run check`: toate verificările au trecut.
+
+**Rămâne deschis:** proba acordorului cu chitara, Toggl, revizuirea codului și a machetelor.
+
 ---
 
 ## Șablon pentru intrările următoare
