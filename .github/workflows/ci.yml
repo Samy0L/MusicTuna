@@ -1,0 +1,33 @@
+name: Verificare
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: bin/check (structură, lint, teste, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: bin/check
+
+  docker:
+    name: Imaginea Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construiește imaginea
+        run: docker build -t musictuna:ci .
+      - name: Pornește containerul și verifică rutele
+        run: |
+          docker run -d --name musictuna -p 8080:80 musictuna:ci
+          for i in $(seq 1 20); do curl -fsS http://localhost:8080/ >/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:8080/ | grep -q '<div id="app">'
+          curl -fsS http://localhost:8080/cantari/nou | grep -q '<div id="app">'
+          docker rm -f musictuna

@@ -1,0 +1,63 @@
+# MusicTuna: instrucțiuni pentru agenți
+
+Citește acest fișier înainte de orice modificare. Pentru un ecran nou, urmează skill-ul
+[`.claude/skills/ecran-nou/SKILL.md`](.claude/skills/ecran-nou/SKILL.md).
+
+## Ce este
+
+Aplicație web pentru chitariști, în **Vue 3 + Vue Router + Tailwind CSS 4** (Vite):
+
+- **Acordor**: captează microfonul cu Web Audio și estimează frecvența cu algoritmul YIN, local, în browser.
+- **Cântări**: bibliotecă locală (localStorage), căutare fără diacritice, favorite, citire cu acordurile deasupra
+  versurilor, transpunere ±1 semiton care păstrează scrierea corectă a acordurilor.
+- **Instrumente**: metronom funcțional. Detectarea acordurilor, armonizarea și transcrierea sunt marcate „În lucru”.
+
+Este copia de curs a proiectului MusicMind (Flutter). Codul Flutter/FastAPI nu face parte din acest repo.
+
+## Comenzi
+
+```bash
+npm install          # o singură dată
+npm run dev          # http://localhost:5173
+bin/check            # structură + lint + teste + build (Windows: npm run check)
+npm test             # doar testele Vitest
+docker compose up --build   # http://localhost:8080
+```
+
+## Structură
+
+| Director | Conținut |
+|---|---|
+| `src/views/` | câte un fișier pentru fiecare ecran (rută) |
+| `src/components/` | componente refolosibile, cu props și emits |
+| `src/composables/` | stare și efecte: `useSongs`, `useTuner`, `useMetronome`, `usePersistentRef` |
+| `src/lib/` | logică pură, fără Vue: `pitch.js`, `theory.js`, `songs.js`, `storage.js` |
+| `src/router.js` | rutele, cu `name` și `meta.title` |
+| `tests/` | Vitest + Vue Test Utils |
+| `docs/machete/` | machetele Excalidraw, câte una pentru fiecare rută |
+| `docs/` | arhitectură, cerințe, jurnal AI, capturi |
+
+## Reguli
+
+1. **Fără date inventate.** Acordorul afișează doar citiri reale de la microfon; instrumentele neimplementate spun
+   „Indisponibil”. Testele cu semnale sintetice sunt marcate ca atare și nu înlocuiesc testarea cu o chitară reală.
+2. **Originalul cântării nu se modifică.** Transpunerea este doar o setare de citire (`readingKeys.v1`).
+3. **Logica stă în `src/lib/`** și are teste. View-urile doar leagă datele de componente.
+4. **Componentele nu modifică props.** Emit evenimente; pe câmpuri folosesc `modelValue` + `update:modelValue`.
+5. **Textele din interfață sunt în română, cu diacritice.** Identificatorii din cod sunt în engleză; comentariile, în română.
+6. **Responsive:** mobil întâi, `lg:` pentru desktop; se verifică la 375 și 1280 px.
+7. **Nu adăuga dependențe** fără un motiv clar, notat în `docs/ai-log.md`.
+8. **Nu face push și nu publica** fără cererea explicită a utilizatorului.
+
+## Înainte să termini
+
+- `bin/check` trece (structură, ESLint, Vitest, build).
+- Ai adăugat o intrare în `docs/ai-log.md`: cerere, modificări, verificare, ce rămâne de verificat manual.
+- Ai actualizat `docs/arhitectura.md` / `docs/cerinte.md` dacă s-a schimbat structura sau statusul.
+- Commit-uri mici, câte unul pe pas logic, cu mesajul la imperativ, în română.
+
+## Limitări cunoscute
+
+- Datele stau doar în browserul curent (localStorage); nu există cont, sincronizare sau backup.
+- Acuratețea și latența acordorului nu au fost măsurate cu o chitară reală; testele folosesc semnale sintetice.
+- Vocabularul de acorduri e definit în `src/lib/theory.js` (`SUFFIX_RE`). Simbolurile nesuportate sunt respinse la salvare.

@@ -16,6 +16,8 @@ async function renderAt(path) {
 
 beforeEach(() => {
   document.body.innerHTML = ''
+  // jsdom nu implementează derularea; routerul o cere la fiecare navigare (scrollBehavior).
+  window.scrollTo = () => {}
 })
 
 describe('rute', () => {
