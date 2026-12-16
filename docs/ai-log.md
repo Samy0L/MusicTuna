@@ -78,6 +78,27 @@ Lipseau și machetele Excalidraw, skill-ul, `bin/check`, `docs/ai-log.md` și pu
 
 ---
 
+## 2026-12-16: Serviciul Compose redenumit din `web` în `app`
+
+**Cerere:** redenumesc serviciul în `app`, ca să meargă comenzile de la curs (`docker compose exec app sh`).
+**Ce am făcut eu:** am schimbat `web:` în `app:` în `compose.yaml`. Am adăugat în `compose.yaml` și în `README.md` comenzile
+`docker compose exec app sh` și `docker compose down`.
+**Ce a făcut agentul:** a căutat alte referințe la serviciul `web` (CI, `bin/check`, documentație) și n-a găsit niciuna. CI-ul
+folosește `docker build`/`docker run`, nu Compose. A verificat comenzile și a scris această intrare.
+**Verificare (agent):**
+
+- `docker compose config --services` → `app`.
+- Cu containerul vechi `musictuna-web-1` încă pornit, `docker compose exec app sh` dă `service "app" is not running`.
+  Containerul vechi ține și portul 8080, deci un `docker compose up` simplu nu poate porni `app` pe același port.
+- Într-un proiect separat (`-p mtverify`, port 8081, șters apoi): `exec app sh` deschide shell-ul (Alpine 3.24, `node`
+  absent, fișierele compilate în `/usr/share/nginx/html`); `/`, `/acordor` și `/cantari/nou` răspund 200.
+- `npm run check`: toate verificările au trecut.
+
+**Rămâne deschis:** containerul vechi se oprește o singură dată cu `docker compose up -d --build --remove-orphans`.
+Apoi `docker compose exec app sh` merge pe proiectul principal.
+
+---
+
 ## Șablon pentru intrările următoare
 
 ```markdown
