@@ -40,7 +40,8 @@ Lipseau și machetele Excalidraw, skill-ul, `bin/check`, `docs/ai-log.md` și pu
 
 **Verificare făcută de agent:**
 
-- `bin/check`: structură ✓, ESLint ✓, **80 de teste Vitest trecute**, build Vite ✓.
+- `bin/check`: structură ✓, ESLint ✓, **81 de teste Vitest trecute**, build Vite ✓. Rulat și pe o clonă curată,
+  după `npm ci`, ca în GitHub Actions. `bin/check` eșuează (cod 1) dacă lipsește macheta unei rute.
 - Capturi cu Chrome headless la 375 px (prin iframe, pentru că fereastra headless are minimum ~500 px) și la 1280 px,
   pentru toate cele 6 ecrane, inspectate vizual. Probleme găsite și corectate: acordorul depășea 375 px (șase butoane de
   56 px); butoanele metronomului se turteau pe mobil (`flex-1` într-o coloană).
@@ -48,10 +49,21 @@ Lipseau și machetele Excalidraw, skill-ul, `bin/check`, `docs/ai-log.md` și pu
 - Build cu `--base=/MusicTuna/`: căile din `index.html` și logo-ul folosesc baza corectă.
 - Machetele au fost încărcate cu `restore` și `exportToSvg` din `@excalidraw/excalidraw` 0.18.1, în Chrome headless:
   toate cele 6 au cadrele de 375 și 1280 px.
+- **Acordorul în Chrome real**, cu microfon simulat de Chrome (`--use-file-for-fake-audio-capture`) care redă un fișier
+  WAV **sintetic**:
+  - La2 la +12 cenți → „A2 · 110.8 Hz · +12 cenți față de A2”, „Prea sus”; coarda 6 aleasă manual → +512 cenți;
+    după Stop, citirea dispare.
+  - Mi4 exact → „0 cenți”, „Acordat”, coarda E4 evidențiată. Captură:
+    [`capturi/acordor-1280-semnal-sintetic-e4.png`](capturi/acordor-1280-semnal-sintetic-e4.png).
+  - Proba a găsit o eroare reală: coarda auzită nu era evidențiată în modul Auto (clase Tailwind în conflict).
+    Corectată, cu test.
+- Test de fum în Chrome pe toate cele 7 rute, la 375 și 1280 px: fără erori JavaScript, fără scroll orizontal,
+  titlul tabului corect, metronomul pornește și se oprește, iar butonul Back funcționează.
 
 **Ce NU s-a verificat:**
 
-- Acordorul cu o chitară reală și microfonul unui browser real (doar semnale sintetice în teste).
+- Acordorul cu o **chitară reală** și un microfon fizic. Toate probele au folosit semnale sintetice (curate, fără zgomot),
+  deci nu dovedesc acuratețea sau stabilitatea pe instrument.
 - Workflow-urile GitHub Actions nu au rulat încă, pentru că repo-ul nu e urcat. Pages nu e activat.
 - Sunetul metronomului nu a fost ascultat; s-au testat doar interfața și schimbarea tempoului.
 - `npm install` avertizează că o dependență indirectă a lui `@vue/test-utils` cere Node ≥ 22.22. Local e 22.20 și totul merge.
