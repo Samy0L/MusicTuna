@@ -37,6 +37,8 @@ Statusul de mai jos reflectă repo-ul la data de 16 decembrie 2026. „Verificat
 3. **Activează Pages:** pe GitHub, Settings → Pages → Build and deployment → Source: **GitHub Actions**. Workflow-ul
    „Publicare GitHub Pages” rulează la push; adresa va fi `https://<utilizator>.github.io/MusicTuna/`.
    Dacă repo-ul are alt nume, baza se adaptează singură.
+   **Nu apăsa „Configure” pe șabloanele propuse de GitHub** (ex. „Static HTML”): ele publică fișierele sursă
+   necompilate (`/src/main.js`), iar pagina rămâne albă. Repo-ul are deja workflow-ul corect, `deploy-pages.yml`.
 4. **Toggl:** înregistrează timpul lucrat (inclusiv revizuirea și pregătirea prezentării) și exportă raportul.
 5. **Testează acordorul cu chitara ta** (în Chrome, pe `localhost` sau pe adresa Pages, care e HTTPS) și notează
    rezultatul în `ai-log.md`. Până atunci, acuratețea pe instrument real nu e dovedită.

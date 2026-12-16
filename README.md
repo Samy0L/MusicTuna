@@ -50,7 +50,8 @@ Imaginea construiește aplicația cu Node și o servește cu nginx. Orice rută 
 ## GitHub Pages
 
 Workflow-ul [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) publică automat la fiecare push pe `main`.
-Activare, o singură dată: **Settings → Pages → Source: GitHub Actions**.
+Activare, o singură dată: **Settings → Pages → Source: GitHub Actions**. Nu adăuga un alt workflow de Pages
+(de exemplu șablonul „Static HTML”), pentru că ar publica sursele necompilate peste build.
 
 ## Documentație
 
