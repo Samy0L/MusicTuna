@@ -85,6 +85,12 @@ describe('StringButton', () => {
     expect(wrapper.emitted('select')).toEqual([[6]])
     expect(wrapper.attributes('aria-label')).toBe('Coarda 6: E2')
   })
+
+  it('evidențiază coarda auzită în modul Auto, fără clase de culoare în conflict', () => {
+    const detected = mount(StringButton, { props: { note: 'A', octave: 2, number: 5, detected: true } })
+    expect(detected.classes()).toContain('border-accent')
+    expect(detected.classes()).not.toContain('border-line')
+  })
 })
 
 describe('ToolCard', () => {

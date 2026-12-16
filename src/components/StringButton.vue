@@ -16,10 +16,13 @@ const emit = defineEmits(['select'])
     :aria-pressed="selected"
     :aria-label="`Coarda ${number}: ${note}${octave}`"
     class="mx-auto flex aspect-square w-full max-w-16 flex-col items-center justify-center rounded-full border-2 font-semibold transition-colors"
-    :class="[
-      selected ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink hover:border-accent/60',
-      detected && !selected ? 'border-accent text-accent' : '',
-    ]"
+    :class="
+      selected
+        ? 'border-accent bg-accent text-bg'
+        : detected
+          ? 'border-accent bg-accent/15 text-accent'
+          : 'border-line bg-surface text-ink hover:border-accent/60'
+    "
     @click="emit('select', number)"
   >
     <span class="text-lg leading-none">{{ note }}</span>
