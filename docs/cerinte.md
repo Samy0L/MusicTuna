@@ -1,0 +1,43 @@
+# Status 1 (joi, 17 decembrie): cerințe și dovezi
+
+Statusul de mai jos reflectă repo-ul la data de 16 decembrie 2026. „Verificat” înseamnă că s-a rulat efectiv, nu doar că fișierul există.
+
+| Criteriu | Puncte | Unde se vede | Status |
+|---|---|---|---|
+| Machetele în Excalidraw: toate ecranele | 1 | [`docs/machete/`](machete/): 6 fișiere `.excalidraw`, fiecare cu cadre de 375 și 1280 px și note despre componente | Făcut. Fișierele au fost deschise cu biblioteca Excalidraw 0.18.1 (`restore` + `exportToSvg`). Trebuie revizuite de tine în excalidraw.com. |
+| Repo pentru agent: `AGENTS.md`, `docs/`, un skill propriu, `bin/check` | 1 | [`AGENTS.md`](../AGENTS.md), [`docs/`](.), [`.claude/skills/ecran-nou/SKILL.md`](../.claude/skills/ecran-nou/SKILL.md), [`bin/check`](../bin/check) | Făcut. `bin/check` rulează: structură, ESLint, Vitest, build. |
+| Docker și GitHub Pages | 1 | [`Dockerfile`](../Dockerfile), [`compose.yaml`](../compose.yaml), [`nginx.conf`](../nginx.conf), [`deploy-pages.yml`](../.github/workflows/deploy-pages.yml) | Docker verificat local (imaginea pornește, toate rutele răspund 200). **Pages: trebuie să urci repo-ul pe GitHub și să activezi Pages** (vezi mai jos). |
+| Ecranele în Vue 3 și Tailwind: cel puțin 3, la 375 și 1280 px, fiecare cu ruta lui | 2 | 6 ecrane + 404 în [`src/views/`](../src/views), rutele în [`src/router.js`](../src/router.js), capturi în [`docs/capturi/`](capturi/) | Făcut. Capturi la 375 și 1280 px pentru toate cele 6 ecrane, verificate vizual. |
+| Reactivitate: `v-model`, `v-for` din `ref`, `v-if`, evenimente | 1,5 | vezi tabelul de mai jos | Făcut și testat în `tests/views.test.js`. |
+| Componente: cel puțin 5 proprii, din blocurile care se repetă, cu props și emits | 2 | 12 componente în [`src/components/`](../src/components), 7 cu emits; tabelul din [`arhitectura.md`](arhitectura.md#componente) | Făcut. Props și emits testate în `tests/components.test.js`. |
+| Toggl, `docs/ai-log.md`, commit-uri | 1,5 | [`ai-log.md`](ai-log.md), istoricul git (commit-uri mici, în română) | `ai-log` și commit-urile sunt făcute. **Toggl îl ții tu** (aplicația nu poate fi verificată din cod). |
+
+## Reactivitate: unde să arăți la prezentare
+
+| Cerință | Exemplu în cod |
+|---|---|
+| `v-model` | `SongsView.vue`: `<SearchInput v-model="query">` și `<ChipGroup v-model="filter">`; `TunerView.vue`: `<select v-model="tuningId">`, `<input v-model.number="a4" type="range">`; `SongNewView.vue`: titlu, textarea, tonalitate |
+| `v-model` pe componentă proprie | `SearchInput`, `ChipGroup`, `KeyPicker`: prop `modelValue` + `emit('update:modelValue', …)` |
+| `v-for` dintr-un `ref` | `ToolsView.vue`: `v-for="tool in tools"`, unde `tools = ref([...])`; `SongsView.vue`: `v-for="song in visible"` (computed din ref-urile `query`, `filter`, `songs`) |
+| `v-if` | `SongsView.vue`: lista sau `EmptyState`; `TunerView.vue`: eroarea de microfon, „Acordat”; `SongView.vue`: „Revino la C”, coșul doar la cântările tale |
+| Evenimente | `@click` pe Start/Stop; `@submit.prevent="save"`; evenimente proprii: `@open`, `@toggle-favorite`, `@select`, `@action` |
+
+## Ce rămâne de făcut de tine
+
+1. **Revizuiește codul și machetele.** La prezentare se punctează doar ce poți explica. Pornește de la
+   [`prezentare.md`](prezentare.md).
+2. **Unește ramura și urcă pe GitHub:**
+   ```bash
+   git switch main
+   git merge vue-migrare
+   # creează pe github.com un repo gol numit MusicTuna (fără README), apoi:
+   git remote add origin https://github.com/<utilizator>/MusicTuna.git
+   git push -u origin main
+   ```
+3. **Activează Pages:** pe GitHub, Settings → Pages → Build and deployment → Source: **GitHub Actions**. Workflow-ul
+   „Publicare GitHub Pages” rulează la push; adresa va fi `https://<utilizator>.github.io/MusicTuna/`.
+   Dacă repo-ul are alt nume, baza se adaptează singură.
+4. **Toggl:** înregistrează timpul lucrat (inclusiv revizuirea și pregătirea prezentării) și exportă raportul.
+5. **Testează acordorul cu chitara ta** (în Chrome, pe `localhost` sau pe adresa Pages, care e HTTPS) și notează
+   rezultatul în `ai-log.md`. Până atunci, acuratețea pe instrument real nu e dovedită.
+6. Completează în `ai-log.md` propriile observații: ce ai verificat, ce ai schimbat, ce n-ai acceptat de la agent.

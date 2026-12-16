@@ -1,0 +1,80 @@
+# Jurnal de lucru cu AI
+
+Fiecare intrare: ce am cerut, ce a făcut agentul, cum s-a verificat, ce am verificat eu și ce rămâne deschis.
+Agent folosit: Claude Code (model Claude Opus 5.5), în VS Code.
+
+---
+
+## 2026-12-16: Analiza proiectului MusicMind față de cerințele Status 1
+
+**Cerere:** „Analizează codul din aplicație și spune-mi care e statusul actual ținând cont de cerințe” (lista de criterii Status 1).
+
+**Ce a făcut agentul:** a citit structura repo-ului MusicMind, istoricul git, workflow-ul CI și fișierul compose. A verificat
+pe GitHub dacă Pages e activat (`has_pages: false`, adresa dădea 404).
+
+**Concluzie:** aplicația era în Flutter/Dart, deci criteriile pentru Vue 3/Tailwind (5,5 puncte) nu erau îndeplinite.
+Lipseau și machetele Excalidraw, skill-ul, `bin/check`, `docs/ai-log.md` și publicarea pe Pages. Istoricul avea doar
+4 commit-uri foarte mari. Estimare: ~1 punct din 10 dacă se cere strict Vue.
+
+**Decizia mea:** fac o copie, MusicTuna, și o transform ca să respecte cerințele.
+
+---
+
+## 2026-12-16: Copia MusicTuna și rescrierea în Vue 3 + Tailwind
+
+**Cerere:** „Fă o copie a proiectului în D:\Proiecte personale, numește-o MusicTuna și transformă codul să corespundă cerințelor.”
+
+**Ce a făcut agentul** (pe ramura `vue-migrare`, câte un commit pe pas):
+
+1. A clonat MusicMind în `D:\Proiecte personale\MusicTuna` (cu istoric, fără `.env`, build-uri și cache-uri) și a scos
+   remote-ul, ca să nu se poată face push din greșeală în repo-ul MusicMind. MusicMind a rămas neatins.
+2. A eliminat codul Flutter și FastAPI din copie. A păstrat imaginile de referință în `docs/design/referinte/`.
+3. A creat proiectul Vite cu Vue 3.5, Vue Router 5, Tailwind 4, Vitest, Vue Test Utils și ESLint.
+4. A portat din Dart în JavaScript algoritmul YIN (`src/lib/pitch.js`) și urmărirea înălțimii. A rescris teoria
+   acordurilor (`src/lib/theory.js`) cu transpunere care păstrează treapta, plus căutarea fără diacritice și validarea.
+5. A scris 12 componente (7 cu emits), composables pentru microfon, metronom, cântări și preferințe, apoi 7 ecrane cu rute.
+6. A adăugat Dockerfile + nginx + compose, workflow-uri pentru CI și GitHub Pages, `bin/check` cu verificarea structurii,
+   skill-ul `ecran-nou`, `AGENTS.md` și documentația.
+7. A generat machetele Excalidraw cu un script Node, rulat o singură dată în afara repo-ului (nu e inclus).
+   Machetele au fost desenate după ecranele implementate, nu înainte.
+
+**Verificare făcută de agent:**
+
+- `bin/check`: structură ✓, ESLint ✓, **80 de teste Vitest trecute**, build Vite ✓.
+- Capturi cu Chrome headless la 375 px (prin iframe, pentru că fereastra headless are minimum ~500 px) și la 1280 px,
+  pentru toate cele 6 ecrane, inspectate vizual. Probleme găsite și corectate: acordorul depășea 375 px (șase butoane de
+  56 px); butoanele metronomului se turteau pe mobil (`flex-1` într-o coloană).
+- Docker: imaginea construită local (102 MB). Containerul răspunde 200 pe `/`, `/acordor`, `/cantari/nou`, `/instrumente/metronom`.
+- Build cu `--base=/MusicTuna/`: căile din `index.html` și logo-ul folosesc baza corectă.
+- Machetele au fost încărcate cu `restore` și `exportToSvg` din `@excalidraw/excalidraw` 0.18.1, în Chrome headless:
+  toate cele 6 au cadrele de 375 și 1280 px.
+
+**Ce NU s-a verificat:**
+
+- Acordorul cu o chitară reală și microfonul unui browser real (doar semnale sintetice în teste).
+- Workflow-urile GitHub Actions nu au rulat încă, pentru că repo-ul nu e urcat. Pages nu e activat.
+- Sunetul metronomului nu a fost ascultat; s-au testat doar interfața și schimbarea tempoului.
+- `npm install` avertizează că o dependență indirectă a lui `@vue/test-utils` cere Node ≥ 22.22. Local e 22.20 și totul merge.
+
+**De verificat de mine:** _(completează)_
+
+- [ ] Am citit și pot explica `src/router.js`, `SongsView.vue`, `SongCard.vue`, `KeyPicker.vue`, `useTuner.js`.
+- [ ] Am deschis machetele în excalidraw.com și le-am ajustat unde nu corespund cu ce vreau.
+- [ ] Am testat acordorul cu chitara: rezultat …
+- [ ] Am urcat repo-ul și am activat Pages: adresa …
+- [ ] Timp în Toggl pentru această etapă: …
+
+---
+
+## Șablon pentru intrările următoare
+
+```markdown
+## AAAA-LL-ZZ: Titlu scurt
+
+**Cerere:** …
+**Ce a făcut agentul:** …
+**Verificare (agent):** comenzi rulate și rezultate
+**Verificare (eu):** ce am testat manual
+**Am respins / corectat:** …
+**Rămâne deschis:** …
+```
