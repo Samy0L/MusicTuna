@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Verificarea completă a proiectului, identică local și în GitHub Actions.
+#   Linux/macOS/Git Bash:  bin/check
+#   Windows (PowerShell):  npm run check
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ ! -d node_modules ]; then
+  echo "Lipsesc dependențele. Rulează mai întâi: npm install" >&2
+  exit 1
+fi
+
+step() { printf '\n\033[1;36m==> %s\033[0m\n' "$1"; }
+
+step "1/4 Structură: rute, machete, componente, documentație"
+node scripts/check-structure.mjs
+
+step "2/4 Lint: ESLint + eslint-plugin-vue"
+npx eslint .
+
+step "3/4 Teste: Vitest"
+npx vitest run
+
+step "4/4 Build de producție: Vite"
+npx vite build
+
+printf '\n\033[1;32mToate verificările au trecut.\033[0m\n'
