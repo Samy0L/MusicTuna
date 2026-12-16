@@ -15,7 +15,7 @@ const emit = defineEmits(['select'])
     type="button"
     :aria-pressed="selected"
     :aria-label="`Coarda ${number}: ${note}${octave}`"
-    class="flex size-14 flex-col items-center justify-center rounded-full border-2 font-semibold transition-colors lg:size-16"
+    class="mx-auto flex aspect-square w-full max-w-16 flex-col items-center justify-center rounded-full border-2 font-semibold transition-colors"
     :class="[
       selected ? 'border-accent bg-accent text-bg' : 'border-line bg-surface text-ink hover:border-accent/60',
       detected && !selected ? 'border-accent text-accent' : '',

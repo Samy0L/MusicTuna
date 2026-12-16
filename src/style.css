@@ -26,3 +26,19 @@ html {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* Clase comune, refolosite în ecrane (butoane, carduri, câmpuri de formular). */
+@layer components {
+  .card {
+    @apply rounded-3xl border border-line bg-surface;
+  }
+  .btn-primary {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 font-semibold text-bg transition-colors hover:bg-accent/85 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border border-line px-5 font-semibold text-ink transition-colors hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-elevated px-4 text-ink placeholder:text-muted focus:border-accent focus:outline-none;
+  }
+}
