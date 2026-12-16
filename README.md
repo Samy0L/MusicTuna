@@ -43,6 +43,8 @@ ESLint, testele Vitest și build-ul de producție. Același script rulează în 
 
 ```bash
 docker compose up --build    # http://localhost:8080
+docker compose exec app sh   # shell în containerul pornit
+docker compose down          # oprește și șterge containerul
 ```
 
 Imaginea construiește aplicația cu Node și o servește cu nginx. Orice rută (ex. `/cantari/nou`) primește `index.html`.
