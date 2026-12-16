@@ -1,0 +1,9 @@
+# Pornire: docker compose up --build   apoi deschide http://localhost:8080
+# Microfonul funcționează pe localhost (browserul îl consideră context securizat).
+services:
+  web:
+    build: .
+    image: musictuna:local
+    ports:
+      - "8080:80"
+    restart: unless-stopped
