@@ -50,7 +50,7 @@ describe('rute', () => {
 describe('Acordor', () => {
   it('arată eroarea reală când browserul nu oferă microfon (fără citiri inventate)', async () => {
     const { wrapper } = await renderAt('/acordor')
-    expect(wrapper.text()).toContain('--')
+    expect(wrapper.text()).toContain('–')
     await wrapper.find('button.btn-primary').trigger('click')
     expect(wrapper.find('[role="alert"]').text()).toContain('nu permite accesul la microfon')
     expect(wrapper.text()).not.toContain('Acordat')

@@ -1,104 +1,142 @@
 <script setup>
 import { computed } from 'vue'
 
-// Cadran semicircular de la -50 la +50 de cenți. Fără citire, acul nu apare.
+// Cadran în stilul unui VU-metru: scală de la -50 la +50 de cenți, acul fixat pe un ax sub scală.
+// Pe capacul axului stau trei leduri: prea jos, acordat, prea sus. Fără citire, acul nu apare și ledurile sunt stinse.
 const props = defineProps({
   cents: { type: Number, default: null },
   inTune: { type: Boolean, default: false },
 })
 
-const CENTER = { x: 120, y: 120 }
-const RADIUS = 96
+const PIVOT = { x: 200, y: 200 }
+const BASE = 150 // raza pe care stau gradațiile
+const SWEEP = 60 // grade de o parte și de alta a verticalei, pentru ±50 de cenți
+const CAP = 64 // raza capacului axului
 
-// -50 cenți = stânga (180°), 0 = sus, +50 = dreapta.
 function point(cents, radius) {
-  const angle = Math.PI * (1 - (cents + 50) / 100)
-  return { x: CENTER.x + radius * Math.cos(angle), y: CENTER.y - radius * Math.sin(angle) }
+  const angle = ((cents / 50) * SWEEP * Math.PI) / 180
+  return { x: PIVOT.x + radius * Math.sin(angle), y: PIVOT.y - radius * Math.cos(angle) }
 }
 
-function arc(from, to) {
-  const a = point(from, RADIUS)
-  const b = point(to, RADIUS)
-  return `M ${a.x} ${a.y} A ${RADIUS} ${RADIUS} 0 0 1 ${b.x} ${b.y}`
+function arc(from, to, radius) {
+  const a = point(from, radius)
+  const b = point(to, radius)
+  return `M ${a.x} ${a.y} A ${radius} ${radius} 0 0 1 ${b.x} ${b.y}`
 }
 
-const ZONES = [
-  { from: -50, to: -20, color: 'var(--color-danger)' },
-  { from: -20, to: -5, color: 'var(--color-warn)' },
-  { from: -5, to: 5, color: 'var(--color-accent)' },
-  { from: 5, to: 20, color: 'var(--color-warn)' },
-  { from: 20, to: 50, color: 'var(--color-danger)' },
-]
-
-const ticks = Array.from({ length: 11 }, (_, i) => {
-  const cents = -50 + i * 10
-  return { cents, inner: point(cents, RADIUS - 18), outer: point(cents, RADIUS - 8), label: point(cents, RADIUS - 32) }
+// O gradație la fiecare 2 cenți; cele de 10 sunt mai lungi, iar zero e cea mai lungă.
+const ticks = Array.from({ length: 51 }, (_, i) => {
+  const cents = -50 + i * 2
+  const major = cents % 10 === 0
+  const [inner, outer] = cents === 0 ? [BASE - 4, BASE + 16] : major ? [BASE, BASE + 11] : [BASE, BASE + 6]
+  return { cents, major, from: point(cents, inner), to: point(cents, outer) }
 })
 
-const rotation = computed(() => (Math.max(-50, Math.min(50, props.cents ?? 0)) / 50) * 90)
+// Etichetele folosesc semnul minus tipografic.
+const labels = [-50, -25, 0, 25, 50].map((cents) => ({
+  cents,
+  text: cents > 0 ? `+${cents}` : cents < 0 ? `−${-cents}` : '0',
+  at: point(cents, BASE + 29),
+}))
+
+const rotation = computed(() => (Math.max(-50, Math.min(50, props.cents ?? 0)) / 50) * SWEEP)
+const state = computed(() => {
+  if (props.cents === null) return null
+  if (props.inTune) return 'tuned'
+  return props.cents < 0 ? 'flat' : 'sharp'
+})
+const LED_OFF = 'var(--color-line-strong)'
 </script>
 
 <template>
   <svg
-    viewBox="0 0 240 140"
-    class="w-full max-w-md"
+    viewBox="0 0 400 176"
+    class="w-full"
     role="img"
     :aria-label="cents === null ? 'Nicio citire' : `Abatere ${Math.round(cents)} cenți`"
   >
+    <!-- Zona în care coarda e acordată (±5 cenți). -->
     <path
-      v-for="zone in ZONES"
-      :key="zone.from"
-      :d="arc(zone.from, zone.to)"
-      :stroke="zone.color"
-      stroke-width="10"
+      :d="arc(-5, 5, BASE - 8)"
+      stroke="var(--color-tuned)"
+      stroke-width="4"
       fill="none"
-      :opacity="cents === null ? 0.25 : 0.9"
+      :opacity="state === 'tuned' ? 1 : 0.4"
     />
-    <g
+    <path
+      :d="arc(-50, 50, BASE)"
+      stroke="var(--color-line-strong)"
+      stroke-width="1"
+      fill="none"
+    />
+    <line
       v-for="tick in ticks"
       :key="tick.cents"
+      :x1="tick.from.x"
+      :y1="tick.from.y"
+      :x2="tick.to.x"
+      :y2="tick.to.y"
+      :stroke="tick.cents === 0 ? 'var(--color-ink)' : tick.major ? 'var(--color-muted)' : 'var(--color-subtle)'"
+      :stroke-width="tick.cents === 0 ? 2 : tick.major ? 1.5 : 1"
+    />
+    <text
+      v-for="label in labels"
+      :key="label.cents"
+      :x="label.at.x"
+      :y="label.at.y"
+      text-anchor="middle"
+      dominant-baseline="middle"
+      font-size="14"
+      class="font-sans tabular-nums"
+      fill="var(--color-muted)"
     >
-      <line
-        :x1="tick.inner.x"
-        :y1="tick.inner.y"
-        :x2="tick.outer.x"
-        :y2="tick.outer.y"
-        stroke="var(--color-muted)"
-        :stroke-width="tick.cents === 0 ? 2.5 : 1.2"
-      />
-      <text
-        v-if="tick.cents % 25 === 0"
-        :x="tick.label.x"
-        :y="tick.label.y"
-        text-anchor="middle"
-        dominant-baseline="middle"
-        font-size="9"
-        fill="var(--color-muted)"
-      >
-        {{ tick.cents > 0 ? '+' : '' }}{{ tick.cents }}
-      </text>
-    </g>
+      {{ label.text }}
+    </text>
     <g
       v-if="cents !== null"
-      class="transition-transform duration-150 ease-out"
-      :style="{ transform: `rotate(${rotation}deg)`, transformOrigin: `${CENTER.x}px ${CENTER.y}px` }"
+      class="transition-transform duration-100 ease-out motion-reduce:transition-none"
+      :style="{ transform: `rotate(${rotation}deg)`, transformOrigin: `${PIVOT.x}px ${PIVOT.y}px` }"
     >
       <line
-        :x1="CENTER.x"
-        :y1="CENTER.y"
-        :x2="CENTER.x"
-        :y2="CENTER.y - RADIUS + 14"
-        :stroke="inTune ? 'var(--color-accent)' : 'var(--color-ink)'"
-        stroke-width="3"
+        :x1="PIVOT.x"
+        :y1="PIVOT.y - CAP"
+        :x2="PIVOT.x"
+        :y2="PIVOT.y - BASE - 14"
+        :stroke="state === 'tuned' ? 'var(--color-tuned)' : 'var(--color-accent)'"
+        stroke-width="2.5"
         stroke-linecap="round"
       />
     </g>
+    <!-- Capacul axului, cu ledurile. -->
     <circle
-      :cx="CENTER.x"
-      :cy="CENTER.y"
-      r="6"
-      :fill="inTune ? 'var(--color-accent)' : 'var(--color-elevated)'"
-      stroke="var(--color-line)"
+      :cx="PIVOT.x"
+      :cy="PIVOT.y"
+      :r="CAP"
+      fill="var(--color-elevated)"
+      stroke="var(--color-line-strong)"
+      stroke-width="1"
+    />
+    <path
+      d="M 177 152 L 167 158 L 177 164 Z"
+      :fill="state === 'flat' ? 'var(--color-accent)' : 'none'"
+      :stroke="state === 'flat' ? 'var(--color-accent)' : LED_OFF"
+      stroke-width="1.5"
+      stroke-linejoin="round"
+    />
+    <circle
+      cx="200"
+      cy="158"
+      r="5.5"
+      :fill="state === 'tuned' ? 'var(--color-tuned)' : 'none'"
+      :stroke="state === 'tuned' ? 'var(--color-tuned)' : LED_OFF"
+      stroke-width="1.5"
+    />
+    <path
+      d="M 223 152 L 233 158 L 223 164 Z"
+      :fill="state === 'sharp' ? 'var(--color-accent)' : 'none'"
+      :stroke="state === 'sharp' ? 'var(--color-accent)' : LED_OFF"
+      stroke-width="1.5"
+      stroke-linejoin="round"
     />
   </svg>
 </template>

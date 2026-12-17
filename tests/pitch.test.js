@@ -5,7 +5,10 @@ import {
   TUNINGS,
   centsOff,
   estimatePitch,
+  formatCents,
+  formatHz,
   frequencyToMidi,
+  inputLevel,
   midiName,
   midiToFrequency,
   nearestString,
@@ -102,5 +105,24 @@ describe('utilitare de note', () => {
     expect(nearestString(83, standard)).toBe(0)
     expect(nearestString(250, standard)).toBe(4)
     expect(centsOff(440 * 2 ** (10 / 1200), 440)).toBeCloseTo(10, 6)
+  })
+})
+
+describe('nivel de intrare și afișare', () => {
+  it('pune RMS-ul în dBFS pe [0, 1]: liniștea e 0, -60 dBFS e 0, 0 dBFS e 1', () => {
+    expect(inputLevel(new Float32Array(1024))).toBe(0)
+    expect(inputLevel(new Float32Array(1024).fill(0.001))).toBeCloseTo(0, 6)
+    expect(inputLevel(new Float32Array(1024).fill(1))).toBe(1)
+    // O sinusoidă de amplitudine 0,1 are RMS 0,0707, adică -23 dBFS.
+    const sine = Float32Array.from({ length: 4800 }, (_, i) => 0.1 * Math.sin((2 * Math.PI * 440 * i) / 48000))
+    expect(inputLevel(sine)).toBeCloseTo((20 * Math.log10(0.1 / Math.SQRT2) + 60) / 60, 3)
+    expect(inputLevel([])).toBe(0)
+  })
+
+  it('scrie frecvența cu virgulă și cenții cu semn', () => {
+    expect(formatHz(329.628)).toBe('329,6')
+    expect(formatCents(-12.4)).toBe('\u221212')
+    expect(formatCents(3.2)).toBe('+3')
+    expect(formatCents(-0.3)).toBe('0')
   })
 })

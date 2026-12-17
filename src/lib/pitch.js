@@ -46,6 +46,33 @@ export function nearestString(frequency, strings, a4 = 440) {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
+/**
+ * Nivelul de intrare pentru indicatorul microfonului: RMS-ul cadrului în dBFS, pus liniar pe [0, 1]
+ * între -60 dBFS (liniște) și 0 dBFS (maximul plăcii audio). Arată că microfonul aude ceva,
+ * chiar și atunci când sunetul nu e destul de clar pentru o citire de frecvență.
+ */
+export function inputLevel(samples) {
+  if (!samples?.length) return 0
+  let square = 0
+  for (const value of samples) square += Number.isFinite(value) ? value * value : 0
+  const rms = Math.sqrt(square / samples.length)
+  if (rms <= 0) return 0
+  return clamp((20 * Math.log10(rms) + 60) / 60, 0, 1)
+}
+
+/** 329.63 -> '329,6': o zecimală, cu virgulă, ca în română. */
+export function formatHz(frequency) {
+  return frequency.toFixed(1).replace('.', ',')
+}
+
+/** -12.4 -> '−12', 3.2 -> '+3', 0.3 -> '0'. Folosește semnul minus tipografic (U+2212). */
+export function formatCents(cents) {
+  const rounded = Math.round(cents)
+  if (rounded > 0) return `+${rounded}`
+  if (rounded < 0) return `−${-rounded}`
+  return '0'
+}
+
 // Interpolare parabolică în jurul unui minim: întoarce deplasarea în [-1, 1].
 function parabolic(left, middle, right) {
   const denominator = left - 2 * middle + right

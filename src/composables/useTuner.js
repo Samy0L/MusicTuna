@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
-import { estimatePitch, PitchTracker } from '../lib/pitch.js'
+import { estimatePitch, inputLevel, PitchTracker } from '../lib/pitch.js'
 
 // Mesaje pentru erorile reale pe care le dă getUserMedia.
 function describeError(error) {
@@ -25,6 +25,8 @@ export function useTuner() {
   const error = ref('')
   const reading = shallowRef(null) // { frequency, periodicity, rms }
   const holding = ref(false)
+  // Nivelul microfonului, 0–1. Scade treptat, ca indicatorul să nu pâlpâie între cadre.
+  const level = ref(0)
 
   let context = null
   let stream = null
@@ -39,6 +41,7 @@ export function useTuner() {
     analyser.getFloatTimeDomainData(buffer)
     const seconds = lastTime ? (time - lastTime) / 1000 : 0
     lastTime = time
+    level.value = Math.max(inputLevel(buffer), level.value * 0.85)
     reading.value = tracker.update(estimatePitch(buffer, context.sampleRate), seconds)
     holding.value = tracker.holding
     frame = requestAnimationFrame(analyse)
@@ -91,6 +94,7 @@ export function useTuner() {
     tracker.reset()
     reading.value = null
     holding.value = false
+    level.value = 0
   }
 
   function stop() {
@@ -110,5 +114,5 @@ export function useTuner() {
     release()
   })
 
-  return { status, error, reading, holding, start, stop }
+  return { status, error, reading, holding, level, start, stop }
 }
