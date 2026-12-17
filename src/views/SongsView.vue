@@ -8,7 +8,7 @@ import PageHeader from '../components/PageHeader.vue'
 import SearchInput from '../components/SearchInput.vue'
 import SongCard from '../components/SongCard.vue'
 import { useSongs } from '../composables/useSongs.js'
-import { filterSongs, SONG_FILTERS } from '../lib/songs.js'
+import { filterSongs, SONG_FILTERS, songCountLabel } from '../lib/songs.js'
 
 const router = useRouter()
 const { songs, favorites, isFavorite, toggleFavorite } = useSongs()
@@ -21,6 +21,8 @@ const filters = ref(SONG_FILTERS)
 const visible = computed(() =>
   filterSongs(songs.value, { query: query.value, filter: filter.value, favorites: favorites.value }),
 )
+
+const subtitle = computed(() => `${songCountLabel(songs.value.length)}, ${favorites.value.length} la favorite`)
 
 function openSong(id) {
   router.push({ name: 'cantare', params: { id } })
@@ -35,24 +37,27 @@ function resetFilters() {
 <template>
   <PageHeader
     title="Cântări"
-    :subtitle="`${songs.length} cântări · ${favorites.length} favorite`"
+    :subtitle="subtitle"
   >
     <template #actions>
       <RouterLink
         to="/cantari/nou"
-        class="btn-primary px-4 sm:px-6"
+        class="btn-primary max-sm:w-11 max-sm:px-0"
         aria-label="Cântare nouă"
       >
-        <AppIcon name="plus" />
+        <AppIcon
+          name="plus"
+          :size="18"
+        />
         <span class="hidden sm:inline">Cântare nouă</span>
       </RouterLink>
     </template>
   </PageHeader>
 
-  <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center">
+  <div class="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center">
     <SearchInput
       v-model="query"
-      class="lg:max-w-md lg:flex-1"
+      class="sm:w-72"
       placeholder="Caută după titlu sau versuri"
       label="Caută cântări"
     />
@@ -70,10 +75,7 @@ function resetFilters() {
     {{ visible.length }} rezultate
   </p>
 
-  <ul
-    v-if="visible.length"
-    class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-  >
+  <ul v-if="visible.length">
     <li
       v-for="song in visible"
       :key="song.id"

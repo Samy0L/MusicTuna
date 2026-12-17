@@ -7,6 +7,7 @@ import {
   foldText,
   isStoredSong,
   matchesQuery,
+  songCountLabel,
   validateSong,
 } from '../src/lib/songs.js'
 
@@ -60,5 +61,17 @@ describe('cântare nouă', () => {
 
   it('arată primul rând de versuri fără acorduri', () => {
     expect(firstLyricLine('\n[C]Vine ziua [G]peste deal,\nalt rând')).toBe('Vine ziua peste deal,')
+  })
+})
+
+describe('songCountLabel', () => {
+  it('folosește forma corectă de plural', () => {
+    expect(songCountLabel(0)).toBe('0 cântări')
+    expect(songCountLabel(1)).toBe('o cântare')
+    expect(songCountLabel(3)).toBe('3 cântări')
+    expect(songCountLabel(19)).toBe('19 cântări')
+    expect(songCountLabel(20)).toBe('20 de cântări')
+    expect(songCountLabel(101)).toBe('101 cântări')
+    expect(songCountLabel(120)).toBe('120 de cântări')
   })
 })

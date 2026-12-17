@@ -7,6 +7,7 @@ import ChordSheet from '../components/ChordSheet.vue'
 import EmptyState from '../components/EmptyState.vue'
 import KeyPicker from '../components/KeyPicker.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { useConfirm } from '../composables/useConfirm.js'
 import { usePersistentRef } from '../composables/usePersistentRef.js'
 import { useSongs } from '../composables/useSongs.js'
 import { isMinorKey, keyLabel, parseChart, transposeLines } from '../lib/theory.js'
@@ -16,9 +17,16 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const { confirm } = useConfirm()
 const { getSong, isFavorite, toggleFavorite, readingKey, setReadingKey, removeSong } = useSongs()
 
 const song = computed(() => getSong(props.id))
+
+// Subtitlul: tonalitatea originală și de unde vine cântarea, în două propoziții.
+const subtitle = computed(() => {
+  const origin = song.value.demo ? 'Cântare demo' : 'Cântarea ta'
+  return `Original: ${song.value.key} (${keyLabel(song.value.key)}). ${origin}.`
+})
 
 // Tonalitatea de citire se salvează separat; textul original al cântării nu se schimbă.
 const currentKey = computed({
@@ -41,11 +49,16 @@ const sizes = ref([
   { value: 'lg', label: 'Mare' },
 ])
 
-function remove() {
-  if (window.confirm(`Ștergi cântarea „${song.value.title}”? Acțiunea nu poate fi anulată.`)) {
-    removeSong(props.id)
-    router.push({ name: 'cantari' })
-  }
+async function remove() {
+  const title = song.value.title
+  const ok = await confirm({
+    title: `Ștergi „${title}”?`,
+    message: 'Cântarea dispare din acest browser. Acțiunea nu poate fi anulată.',
+    confirmLabel: 'Șterge',
+  })
+  if (!ok) return
+  removeSong(props.id)
+  router.push({ name: 'cantari' })
 }
 </script>
 
@@ -53,41 +66,50 @@ function remove() {
   <template v-if="song">
     <PageHeader
       :title="song.title"
-      :subtitle="`Original: ${song.key} (${keyLabel(song.key)}) · ${song.demo ? 'Demo' : 'Cântarea ta'}`"
+      :subtitle="subtitle"
       back-to="/cantari"
+      display
     >
       <template #actions>
         <button
           type="button"
-          class="grid size-11 place-items-center rounded-full border border-line"
-          :class="isFavorite(song.id) ? 'text-danger' : 'text-muted hover:text-ink'"
+          class="btn-icon"
+          :class="isFavorite(song.id) ? 'text-danger hover:text-danger' : ''"
           :aria-pressed="isFavorite(song.id)"
           aria-label="Favorită"
+          :data-tip="isFavorite(song.id) ? 'Scoate de la favorite' : 'Adaugă la favorite'"
           @click="toggleFavorite(song.id)"
         >
           <AppIcon
             name="heart"
+            :size="20"
             :filled="isFavorite(song.id)"
           />
         </button>
         <button
           v-if="!song.demo"
           type="button"
-          class="grid size-11 place-items-center rounded-full border border-line text-muted hover:border-danger hover:text-danger"
+          class="btn-icon hover:text-danger"
           aria-label="Șterge cântarea"
+          data-tip="Șterge"
           @click="remove"
         >
-          <AppIcon name="trash" />
+          <AppIcon
+            name="trash"
+            :size="20"
+          />
         </button>
       </template>
     </PageHeader>
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
-      <aside class="card min-w-0 space-y-5 p-5 lg:sticky lg:top-10 lg:order-2">
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-10">
+      <!-- Setările de citire: deasupra versurilor pe telefon, într-o coloană fixă în dreapta pe desktop. -->
+      <aside
+        class="mb-6 flex min-w-0 flex-col gap-3 border-y border-line py-3 lg:sticky lg:top-8 lg:order-2 lg:mb-0 lg:gap-5 lg:self-start lg:border-y-0 lg:border-l lg:py-1 lg:pl-6"
+        aria-label="Setări de citire"
+      >
         <div>
-          <h2 class="mb-3 text-sm font-semibold text-muted">
-            Transpunere
-          </h2>
+          <span class="label max-lg:sr-only">Tonalitate de citire</span>
           <KeyPicker
             v-model="currentKey"
             :original-key="song.key"
@@ -96,37 +118,37 @@ function remove() {
           <button
             v-if="currentKey !== song.key"
             type="button"
-            class="mt-3 inline-flex items-center gap-2 text-sm font-medium text-accent"
+            class="mt-2 inline-flex h-8 items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-strong"
             @click="currentKey = song.key"
           >
             <AppIcon
               name="reset"
-              :size="16"
+              :size="14"
             />
             Revino la {{ song.key }}
           </button>
         </div>
-        <label class="flex items-center gap-3">
-          <input
-            v-model="showChords"
-            type="checkbox"
-            class="size-5 accent-accent"
-          >
-          <span>Arată acordurile</span>
-        </label>
-        <div>
-          <h2 class="mb-3 text-sm font-semibold text-muted">
-            Mărimea textului
-          </h2>
-          <ChipGroup
-            v-model="size"
-            :options="sizes"
-            label="Mărimea textului"
-          />
+        <div class="flex flex-wrap items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-5">
+          <div>
+            <span class="label max-lg:sr-only">Mărimea textului</span>
+            <ChipGroup
+              v-model="size"
+              :options="sizes"
+              label="Mărimea textului"
+            />
+          </div>
+          <label class="flex h-11 items-center gap-3">
+            <input
+              v-model="showChords"
+              type="checkbox"
+              class="switch"
+            >
+            <span class="text-sm">Acorduri</span>
+          </label>
         </div>
       </aside>
 
-      <article class="card min-w-0 overflow-x-auto p-5 lg:order-1 lg:p-8">
+      <article class="min-w-0 overflow-x-auto pb-8 lg:order-1">
         <ChordSheet
           :lines="lines"
           :show-chords="showChords"

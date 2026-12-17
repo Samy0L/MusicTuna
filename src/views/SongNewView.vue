@@ -5,12 +5,14 @@ import ChipGroup from '../components/ChipGroup.vue'
 import ChordSheet from '../components/ChordSheet.vue'
 import KeyPicker from '../components/KeyPicker.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { useConfirm } from '../composables/useConfirm.js'
 import { useSongs } from '../composables/useSongs.js'
 import { validateSong } from '../lib/songs.js'
 import { diatonicChords, isChord, parseChart, validateChart } from '../lib/theory.js'
 
 const router = useRouter()
 const { addSong } = useSongs()
+const { confirm } = useConfirm()
 
 const title = ref('')
 const mode = ref('major')
@@ -64,10 +66,15 @@ function save() {
   router.push({ name: 'cantare', params: { id: song.id } })
 }
 
-// Avertizează înainte să pierzi un text nesalvat.
+// Avertizează înainte să pierzi un text nesalvat (garda așteaptă răspunsul din dialog).
 onBeforeRouteLeave(() => {
   if (saved || (!title.value.trim() && !text.value.trim())) return true
-  return window.confirm('Ai modificări nesalvate. Renunți la cântare?')
+  return confirm({
+    title: 'Renunți la cântare?',
+    message: 'Titlul și versurile scrise aici nu sunt salvate și se pierd.',
+    confirmLabel: 'Renunță la cântare',
+    cancelLabel: 'Continuă să scrii',
+  })
 })
 </script>
 
@@ -78,74 +85,76 @@ onBeforeRouteLeave(() => {
     back-to="/cantari"
   />
 
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
     <form
-      class="card space-y-5 p-5"
+      class="min-w-0 space-y-5"
       novalidate
       @submit.prevent="save"
     >
       <label class="block">
-        <span class="mb-2 block text-sm text-muted">Titlu</span>
+        <span class="label">Titlu</span>
         <input
           v-model="title"
           type="text"
           maxlength="80"
           required
-          class="field h-12"
+          class="field"
           placeholder="Ex.: Cântec de seară"
         >
       </label>
 
-      <div class="space-y-3">
-        <span class="block text-sm text-muted">Tonalitate</span>
-        <ChipGroup
-          v-model="mode"
-          :options="modes"
-          label="Modul tonalității"
-        />
-        <KeyPicker
-          v-model="key"
-          label="Tonalitatea cântării"
-        />
+      <div>
+        <span class="label">Tonalitate</span>
+        <div class="flex flex-wrap items-center gap-3">
+          <ChipGroup
+            v-model="mode"
+            :options="modes"
+            label="Modul tonalității"
+          />
+          <KeyPicker
+            v-model="key"
+            label="Tonalitatea cântării"
+          />
+        </div>
       </div>
 
       <label class="block">
-        <span class="mb-2 block text-sm text-muted">Versuri cu acorduri</span>
+        <span class="label">Versuri cu acorduri</span>
         <textarea
           ref="lyrics"
           v-model="text"
-          rows="8"
+          rows="9"
           spellcheck="false"
-          class="field py-3 font-mono text-sm leading-relaxed"
+          class="field h-auto py-3 font-mono text-sm leading-relaxed"
           placeholder="[C]Primul vers [G]aici&#10;[Am]Al doilea [F]vers"
         />
       </label>
 
       <div>
-        <span class="mb-2 block text-sm text-muted">Inserează la cursor</span>
-        <div class="flex flex-wrap gap-2">
+        <span class="label">Inserează la cursor</span>
+        <div class="flex flex-wrap gap-1.5">
           <button
             v-for="chord in quickChords"
             :key="chord"
             type="button"
-            class="h-10 rounded-full border border-line px-3 font-mono text-sm font-semibold text-accent hover:border-accent"
+            class="chord h-9 min-w-11 rounded-[var(--radius-control)] border border-line-strong px-2.5 text-sm hover:bg-elevated"
             @click="insertChord(chord)"
           >
             {{ chord }}
           </button>
         </div>
-        <div class="mt-3 flex gap-2">
+        <div class="mt-2 flex gap-2">
           <input
             v-model="customChord"
             type="text"
-            class="field h-10 max-w-40 font-mono text-sm"
+            class="field max-w-44 font-mono text-sm"
             placeholder="Alt acord: F#m7"
             aria-label="Alt acord"
             @keydown.enter.prevent="insertCustom"
           >
           <button
             type="button"
-            class="btn-secondary h-10 text-sm"
+            class="btn-secondary"
             :disabled="!customIsValid"
             @click="insertCustom"
           >
@@ -157,7 +166,7 @@ onBeforeRouteLeave(() => {
       <ul
         v-if="errors.length"
         role="alert"
-        class="space-y-1 rounded-2xl border border-danger/50 bg-danger/10 p-4 text-sm text-danger"
+        class="notice space-y-1 border-danger/40 bg-danger/8 text-danger"
       >
         <li
           v-for="message in errors"
@@ -167,7 +176,7 @@ onBeforeRouteLeave(() => {
         </li>
       </ul>
 
-      <div class="flex flex-wrap gap-3">
+      <div class="flex flex-wrap gap-2 border-t border-line pt-5">
         <button
           type="submit"
           class="btn-primary"
@@ -183,23 +192,31 @@ onBeforeRouteLeave(() => {
       </div>
     </form>
 
-    <section class="card p-5 lg:sticky lg:top-10">
-      <h2 class="mb-4 text-sm font-semibold text-muted">
+    <section
+      class="panel min-w-0 px-5 py-5 lg:sticky lg:top-8 lg:px-7 lg:py-6"
+      aria-labelledby="preview-title"
+    >
+      <h2
+        id="preview-title"
+        class="text-[13px] text-muted"
+      >
         Previzualizare
       </h2>
       <p
         v-if="title"
-        class="mb-4 text-xl font-bold"
+        class="mt-3 font-serif text-2xl leading-tight font-bold"
       >
         {{ title }}
       </p>
       <ChordSheet
         v-if="text.trim()"
+        class="mt-4"
         :lines="preview"
+        size="sm"
       />
       <p
         v-else
-        class="text-sm text-muted"
+        class="mt-3 text-sm text-muted"
       >
         Versurile apar aici, cu acordurile deasupra, pe măsură ce scrii.
       </p>

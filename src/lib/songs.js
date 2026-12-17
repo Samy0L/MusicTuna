@@ -95,3 +95,14 @@ export function isStoredSong(value) {
     return false
   }
 }
+
+/**
+ * Numărul de cântări, cu forma corectă în română: „o cântare”, „3 cântări”, „20 de cântări”.
+ * După 20 (și la 101–119 etc.) româna cere „de” între număr și substantiv.
+ */
+export function songCountLabel(count) {
+  if (count === 1) return 'o cântare'
+  const lastTwo = count % 100
+  const needsDe = count !== 0 && (lastTwo === 0 || lastTwo >= 20)
+  return `${count} ${needsDe ? 'de ' : ''}cântări`
+}

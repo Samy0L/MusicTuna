@@ -14,6 +14,8 @@ async function renderAt(path) {
   return { wrapper, router }
 }
 
+const buttonWithText = (wrapper, text) => wrapper.findAll('button').find((b) => b.text() === text)
+
 beforeEach(() => {
   document.body.innerHTML = ''
   // jsdom nu implementează derularea; routerul o cere la fiecare navigare (scrollBehavior).
@@ -120,5 +122,33 @@ describe('Instrumente', () => {
     expect(wrapper.text()).toContain('91')
     await wrapper.findAll('[aria-pressed]').find((b) => b.text() === '3/4').trigger('click')
     expect(wrapper.findAll('[aria-hidden="true"] > span')).toHaveLength(3)
+  })
+})
+
+describe('Cântare: ștergere', () => {
+  it('ștergerea cere confirmare în dialog: Renunță păstrează cântarea, Șterge o elimină', async () => {
+    const { wrapper, router } = await renderAt('/cantari/nou')
+    await wrapper.find('input[type="text"]').setValue('De șters')
+    await wrapper.find('textarea').setValue('[C]Un [G]vers')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('cantare')
+
+    const dialog = () => wrapper.find('dialog')
+    await wrapper.find('[aria-label="Șterge cântarea"]').trigger('click')
+    await flushPromises()
+    expect(dialog().attributes('open')).toBeDefined()
+    expect(dialog().text()).toContain('Ștergi „De șters”?')
+    await buttonWithText(dialog(), 'Renunță').trigger('click')
+    await flushPromises()
+    expect(dialog().attributes('open')).toBeUndefined()
+    expect(router.currentRoute.value.name).toBe('cantare')
+
+    await wrapper.find('[aria-label="Șterge cântarea"]').trigger('click')
+    await flushPromises()
+    await buttonWithText(dialog(), 'Șterge').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('cantari')
+    expect(wrapper.text()).not.toContain('De șters')
   })
 })

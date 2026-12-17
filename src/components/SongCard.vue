@@ -10,39 +10,48 @@ const props = defineProps({
 const emit = defineEmits(['open', 'toggle-favorite'])
 
 const preview = computed(() => firstLyricLine(props.song.text))
+const shownBadge = computed(() =>
+  props.song.demo ? { label: 'Demo', tone: 'violet' } : { label: 'A mea', tone: 'accent' },
+)
+const TONES = {
+  violet: 'bg-violet/12 text-violet',
+  accent: 'bg-accent/12 text-accent',
+}
 </script>
 
 <template>
-  <article class="flex items-stretch gap-2 rounded-2xl border border-line bg-surface transition-colors hover:border-accent/60">
+  <!-- Un rând din listă: tonalitatea, titlul cu primul vers, eticheta și inima. -->
+  <article class="flex items-center gap-1 border-b border-line">
     <button
       type="button"
-      class="flex min-w-0 flex-1 items-center gap-4 p-4 text-left"
+      class="group flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 text-left sm:gap-4"
       @click="emit('open', song.id)"
     >
-      <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-elevated font-mono text-sm font-semibold text-accent">
+      <span class="grid h-8 w-11 shrink-0 place-items-center rounded-[4px] border border-line-strong text-[13px] font-semibold text-accent">
         {{ song.key }}
       </span>
-      <span class="min-w-0">
-        <span class="block truncate font-semibold">{{ song.title }}</span>
-        <span class="block truncate text-sm text-muted">{{ preview }}</span>
-        <span
-          class="mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium"
-          :class="song.demo ? 'bg-violet/15 text-violet' : 'bg-accent/15 text-accent'"
-        >
-          {{ song.demo ? 'Demo' : 'A mea' }}
-        </span>
+      <span class="min-w-0 flex-1">
+        <span class="block truncate font-serif text-lg leading-snug font-bold transition-colors group-hover:text-accent">{{ song.title }}</span>
+        <span class="block truncate text-[13px] text-muted">{{ preview }}</span>
+      </span>
+      <span
+        class="badge"
+        :class="TONES[shownBadge.tone]"
+      >
+        {{ shownBadge.label }}
       </span>
     </button>
     <button
       type="button"
-      class="grid w-14 shrink-0 place-items-center rounded-r-2xl transition-colors"
-      :class="favorite ? 'text-danger' : 'text-muted hover:text-ink'"
+      class="btn-icon"
+      :class="favorite ? 'text-danger hover:text-danger' : ''"
       :aria-pressed="favorite"
       :aria-label="favorite ? `Scoate „${song.title}” de la favorite` : `Adaugă „${song.title}” la favorite`"
       @click="emit('toggle-favorite', song.id)"
     >
       <AppIcon
         name="heart"
+        :size="20"
         :filled="favorite"
       />
     </button>
