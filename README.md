@@ -22,6 +22,8 @@ Publicat pe GitHub Pages după primul push pe `main`: `https://<utilizator>.gith
 | Cântare nouă | <img src="docs/capturi/cantare-noua-375.png" width="180"> | <img src="docs/capturi/cantare-noua-1280.png" width="480"> |
 | Instrumente | <img src="docs/capturi/instrumente-375.png" width="180"> | <img src="docs/capturi/instrumente-1280.png" width="480"> |
 | Metronom | <img src="docs/capturi/metronom-375.png" width="180"> | <img src="docs/capturi/metronom-1280.png" width="480"> |
+| Autentificare | <img src="docs/capturi/autentificare-375.png" width="180"> | <img src="docs/capturi/autentificare-1280.png" width="480"> |
+| Aprobări (admin) | <img src="docs/capturi/admin-375.png" width="180"> | <img src="docs/capturi/admin-1280.png" width="480"> |
 
 ## Pornire
 
