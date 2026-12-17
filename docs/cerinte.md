@@ -1,6 +1,6 @@
 # Status 1 (joi, 17 decembrie): cerințe și dovezi
 
-Statusul de mai jos reflectă repo-ul la data de 16 decembrie 2026. „Verificat” înseamnă că s-a rulat efectiv, nu doar că fișierul există.
+Statusul de mai jos reflectă repo-ul la data de 17 decembrie 2026. „Verificat” înseamnă că s-a rulat efectiv, nu doar că fișierul există.
 
 | Criteriu | Puncte | Unde se vede | Status |
 |---|---|---|---|

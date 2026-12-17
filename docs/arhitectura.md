@@ -8,7 +8,7 @@ flowchart TD
     Router --> Views["src/views/*View.vue<br/>câte unul pe rută"]
     Views --> Components["src/components/*.vue<br/>props ↓ · emits ↑"]
     Router -. "beforeEach: requiresAuth / requiresAdmin" .-> Composables
-    Views --> Composables["src/composables/<br/>useAuth · useSongs · useTuner · useMetronome · usePersistentRef"]
+    Views --> Composables["src/composables/<br/>useAuth · useSongs · useTuner · useMetronome · useConfirm · usePersistentRef"]
     Composables --> Lib["src/lib/<br/>auth.js · pitch.js · theory.js · songs.js · storage.js"]
     Components --> Lib
     Composables --> Mic[("Microfon<br/>Web Audio API")]
@@ -20,6 +20,9 @@ flowchart TD
 - **`src/composables/`**: stare reactivă și efecte (microfon, sunet, salvare, sesiune). `useSongs` și `useAuth` țin
   starea la nivel de modul, deci toate ecranele, meniul și routerul văd aceleași date fără Pinia.
 - **`src/components/`**: blocuri care se repetă. Primesc date prin **props** și anunță acțiunile prin **emits**.
+- **`useConfirm` + `ConfirmDialog`**: confirmările (ștergere, respingere, plecare cu text nesalvat) trec prin dialogul
+  aplicației, nu prin `window.confirm`. `confirm({ title, message, confirmLabel })` întoarce o promisiune cu `true` sau
+  `false`; dialogul e montat o singură dată, în `App.vue`.
 - **`src/views/`**: un fișier pentru fiecare ecran. Leagă composables de componente.
 
 ## Ecrane și rute
@@ -63,17 +66,18 @@ Toate ecranele, în afară de acordor, se încarcă la cerere (`() => import(...
 |---|---|---|---|
 | `SongCard` | `song`, `favorite`, `badge` | `open(id)`, `toggle-favorite(id)` | Cântări |
 | `ApprovalCard` | `song` | `open(id)`, `approve(id)`, `reject(id)` | Aprobări |
-| `ChipGroup` | `options`, `modelValue`, `label` | `update:modelValue` | Cântări, Cântare, Cântare nouă, Metronom, Autentificare |
+| `ChipGroup` | `options`, `modelValue`, `label`, `stretch` | `update:modelValue` | Cântări, Cântare, Cântare nouă, Metronom, Autentificare |
 | `SearchInput` | `modelValue`, `placeholder`, `label` | `update:modelValue` | Cântări |
 | `KeyPicker` | `modelValue`, `originalKey`, `label` | `update:modelValue` | Cântare, Cântare nouă |
 | `StringButton` | `note`, `octave`, `number`, `selected`, `detected` | `select(număr)` | Acordor |
 | `ToolCard` | `tool` | `open(tool)` | Instrumente |
 | `EmptyState` | `title`, `message`, `actionLabel` | `action` | Cântări, Cântare, Aprobări, 404 |
-| `PageHeader` | `title`, `subtitle`, `backTo` (+ slot `actions`) | — | toate ecranele |
+| `PageHeader` | `title`, `subtitle`, `backTo`, `display`, `wideActions` (+ slot `actions`) | — | toate ecranele |
 | `ChordSheet` | `lines`, `showChords`, `size` | — | Cântare, Cântare nouă |
 | `TunerGauge` | `cents`, `inTune` | — | Acordor |
 | `AppNav` | `items` (cu `badge` opțional) | — | App |
 | `AppIcon` | `name`, `size`, `filled` | — | peste tot |
+| `ConfirmDialog` | `open`, `title`, `message`, `confirmLabel`, `cancelLabel`, `tone` | `confirm`, `cancel` | App (prin `useConfirm`) |
 
 ## Fluxul acordorului
 
@@ -85,6 +89,9 @@ Toate ecranele, în afară de acordor, se încarcă la cerere (`() => import(...
 4. `TunerView` calculează coarda țintă (manuală sau cea mai apropiată), abaterea în cenți și mesajul. „Acordat” apare
    doar la |abatere| ≤ 5 cenți și doar pe o citire proaspătă.
 5. Microfonul se eliberează la Stop, la ieșirea din ecran sau când pagina trece în fundal.
+6. Indicatorul de nivel de lângă butonul de microfon arată semnalul real: `inputLevel()` (`src/lib/pitch.js`)
+   transformă RMS-ul cadrului în dBFS și îl întinde pe intervalul −60…0 dB; `useTuner` îl lasă să scadă treptat
+   (`max(nou, vechi × 0,85)`). Fără microfon, indicatorul rămâne stins.
 
 ## Transpunerea
 
@@ -107,11 +114,70 @@ schimbă niciodată; tonalitatea de citire se salvează separat, pentru fiecare 
 
 Valorile corupte sau invalide sunt ignorate la citire și se folosesc valorile implicite.
 
+## Identitate vizuală
+
+Aplicația arată ca un instrument, nu ca un panou de administrare: fundal cărbune cald, o singură culoare de accent
+(chihlimbar), fără umbre, gradiente sau sticlă. Cardurile au fost înlocuite cu rânduri despărțite de o linie; panoul
+(`.panel`) apare doar pentru suprafața principală a unui ecran (acordorul, metronomul, previzualizarea).
+
+Tokenurile stau în [`src/style.css`](../src/style.css), în `@theme`; Tailwind le transformă în clase (`bg-surface`,
+`text-accent`, `border-line-strong`).
+
+| Token | Valoare | Rol |
+|---|---|---|
+| `bg`, `surface`, `elevated` | #181614, #201d1a, #2a2622 | fundalul paginii, panourile, elementul ales (meniu, control segmentat) |
+| `line`, `line-strong` | #35302a, #4b453d | liniile dintre rânduri; contururile controalelor |
+| `ink`, `muted`, `subtle` | #f2ece2, #a39d94, #746e66 | text principal, text secundar, doar pentru elemente fără text (gradații, liniuța „fără citire”) |
+| `accent`, `accent-strong` | #d4a35b, #e2b571 | acțiunea principală, acordurile, elementul activ, acul acordorului; `accent-strong` la hover |
+| `tuned` | #84c59b | doar starea „Acordat” din acordor |
+| `warn` | #93b4d1 | „În așteptare” și atenționări; albastru, ca să nu se confunde cu chihlimbarul |
+| `danger`, `violet` | #e9736b, #b9a8d9 | erori, ștergere și respingere; eticheta „Demo” |
+
+Contrastul pe `bg` (WCAG): `ink` 15,4, `muted` 6,7, `accent` 7,9, `tuned` 9,0, `warn` 8,3, `danger` 6,1, `violet`
+8,3. `subtle` are 3,6, de aceea nu se folosește pentru text.
+
+Fonturi, ambele în [`src/assets/fonts/`](../src/assets/fonts) (licența SIL OFL, fișierul ei e lângă font); nu se
+încarcă nimic de pe alte servere:
+
+- **Atkinson Hyperlegible Next** (`font-sans`): toată interfața, inclusiv nota din acordor, BPM-ul și valorile
+  numerice (cu `tabular-nums`, ca cifrele să nu sară când se schimbă). Are formele B/8 și l/I/1 ușor de deosebit,
+  ceea ce contează când citești `Bm` de pe pupitru. Zero-ul e tăiat și nu are variantă fără bară.
+- **Edwin** (`font-serif`): fontul de text al MuseScore, doar pentru conținutul muzical: titlurile cântărilor,
+  versurile și numele aplicației din meniu. Fișierele OTF sunt cele originale (licența rezervă numele „Edwin”).
+
+Scara de text: 11–13 px pentru etichete și meta, 14 px textul de interfață, 16–18 px titlurile de rând, 24 px titlurile
+de ecran (28–34 px în Edwin pentru titlul unei cântări), 72–88 px nota din acordor și 88–104 px BPM-ul.
+
+Raze: `--radius-control` (6 px) pentru butoane, câmpuri, controale segmentate; `--radius-panel` (10 px) pentru
+panouri și dialog. Formele rotunde au rămas doar unde forma înseamnă ceva: comutatorul, mânerul glisorului,
+ledul de stare, avatarul cu inițiale și numărul de pe meniu.
+
+Clase de componentă (`@layer components`):
+
+| Clasă | Ce este |
+|---|---|
+| `.panel` | suprafața principală a ecranului: `surface`, contur `line`, colțuri de 10 px |
+| `.btn-primary`, `.btn-secondary`, `.btn-danger` | butoane de 44 px înălțime (ținta minimă pe telefon) |
+| `.btn-icon` | buton pătrat de 44 px, doar cu iconiță; are mereu `aria-label` și, pe desktop, `data-tip` |
+| `.field`, `.select` | câmpuri de text și liste derulante, cu contur de accent la focus |
+| `.switch`, `.range` | comutator (checkbox) și cursor (range) desenate cu tokenurile, cu pista plină până la valoare (`--fill`) |
+| `.badge`, `.notice`, `.label` | etichete de stare, mesaje în pagină (cu nuanța stării), etichete de câmp |
+| `.chord` | acordurile, oriunde apar (foaia de citire, butoanele de inserare) |
+| `[data-tip]` | eticheta care apare la hover/focus pe dispozitivele cu mouse |
+
+Focusul de la tastatură e un contur de 2 px în `accent`, pe toate elementele interactive.
+
 ## Responsive
 
-- Mobil întâi; `lg:` (≥ 1024 px) trece la layout de desktop.
-- Navigarea: bară fixă jos pe mobil, bară laterală de 256 px pe desktop (aceeași componentă `AppNav`).
-- Grilele au `grid-cols-1` și `min-w-0`, ca un conținut lat să nu împingă pagina peste 375 px.
+- Mobil întâi; layoutul se reorganizează, nu doar se micșorează.
+- Navigarea, aceeași componentă `AppNav` în trei forme: bară cu 4 file jos sub 768 px, șină de iconițe de 76 px de la
+  `md:`, bară laterală de 224 px cu numele aplicației de la `lg:`.
+- Acordorul: pe telefon, cadranul, valorile, coardele și setările stau una sub alta; pe desktop, valorile și setările
+  stau într-o coloană de 17 rem în dreapta cadranului, iar coardele dedesubt, pe toată lățimea (`grid-template-areas`).
+- Cântarea: setările de citire stau deasupra versurilor pe telefon și într-o coloană fixă (sticky) în dreapta pe
+  desktop.
+- Grilele au `grid-cols-1` și `min-w-0`, ca un conținut lat să nu împingă pagina peste 375 px. Verificat fără derulare
+  orizontală la 375, 768, 1024, 1280 și 1440 px.
 - Capturi la 375 și 1280 px: [`docs/capturi/`](capturi/).
 
 ## Publicare

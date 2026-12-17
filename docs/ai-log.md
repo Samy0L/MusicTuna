@@ -213,6 +213,142 @@ fără yarn și npm.
 
 ---
 
+## 2026-12-17: Identitate vizuală nouă (paletă, fonturi, meniu, liste)
+
+**Cerere:** `/frontend-design`. La întrebările agentului am ales „Toată aplicația” (toate cele 8 ecrane: paletă,
+fonturi, meniu, carduri; apoi machetele și capturile refăcute) și „Propune una nouă” pentru paletă.
+**Planul:** „grif de palisandru”. Aplicația se folosește cu chitara în brațe și telefonul la jumătate de metru, adesea
+seara, așa că culorile vin din materialele chitarei (lemnul grifului, osul piuliței, bronzul corzilor), iar textul
+trebuie să se citească de la distanță. După ce a verificat planul cu regulile skill-ului, agentul a schimbat două idei:
+prima paletă (negru cu verde de led, ca un acordor de pedală) era un aspect generic, deci verdele a rămas doar pentru
+„Acordat”; acordurile nu mai sunt în font monospace, ci îngroșate, în bronz, în fontul interfeței.
+**Ce a făcut agentul:**
+
+- `src/style.css`: paleta nouă în `@theme` (tabelul e în `arhitectura.md`, la „Identitate vizuală”), tokenul nou
+  `tuned`, clasele `.panel` și `.chord`, `@font-face` pentru cele două fonturi. `--font-mono` a fost scos.
+- Fonturi în `src/assets/fonts/`, fără niciun pachet npm nou:
+  - Edwin 0.54 (Roman și Bold), din depozitul MuseScore (`fonts/edwin`), cu `LICENSE.txt`. Licența OFL rezervă numele
+    „Edwin”, deci fișierele OTF sunt copiate neschimbate, fără conversie și fără tăierea literelor nefolosite
+    (circa 120 KB fiecare).
+  - Atkinson Hyperlegible Next, fișierul variabil de pe Google Fonts, cu `OFL.txt`. Nu are nume rezervat, deci a fost
+    convertit în WOFF2 (48 KB) cu fontTools, instalat doar în folderul temporar al agentului.
+  - Un script fontTools a verificat literele: ambele au ș și ț cu virgulă, ă, â, î și „ ”. Atkinson nu are ♯ și ♭,
+    pe care aplicația nu le folosește.
+- Meniul (`AppNav`): numele aplicației în Edwin, elementul activ marcat cu un punct de bronz (sus pe mobil, în stânga
+  pe desktop), bara laterală de 240 px.
+- Lista de cântări (`SongCard`, `SongsView`): rânduri de cuprins despărțite de o linie, cu tonalitatea într-un cerc;
+  două coloane de la `md:`.
+- Titlurile (`PageHeader`) în Edwin. Pe mobil, când antetul are butoane, titlul scade la 28 px, ca să nu se rupă în
+  mijlocul cuvântului.
+- Foaia cântării (`ChordSheet`): versuri în Edwin, acorduri cu `.chord`; mărimile sunt 18, 21 și 28 px.
+- Acordorul: arcul e neutru și doar zona de ±5 cenți e verde; acul e de bronz și devine verde când coarda e acordată;
+  nota e în Edwin, de 88 px pe mobil și 112 px pe desktop. Butoanele corzilor au contururi de grosimi diferite, de la
+  3,5 px (coarda 6) la 1,25 px (coarda 1).
+- Instrumente: cardurile au doar contur, iar „Deschide” e un buton cu contur în loc de unul plin.
+- Subtitlurile cu „·” au devenit propoziții (ex. „Original: Am (La minor). Cântare demo.”).
+- Celelalte componente: colțurile urmează ierarhia panou, card, pastilă, câmp.
+- Teste: selectorul `.font-mono` a devenit `.chord` (3 locuri); acordorul fără citire afișează „–” în loc de „--”,
+  iar testul a fost actualizat.
+- Machetele: textele cu „·” rescrise, elementul activ din meniul de desktop desenat ca punct, lista de cântări ca
+  rânduri, arcul acordorului fără zonele roșii și portocalii; SVG-urile regenerate. Zonele ecranelor nu s-au schimbat.
+- Cele 17 capturi din `docs/capturi/`, refăcute la 375 × 812 și 1280 × 800.
+- `index.html` (`theme-color`), `public/favicon.svg` recolorat; `arhitectura.md`, AGENTS.md, skill-ul `ecran-nou`.
+
+**Verificare (agent):**
+
+- `npm run check` trece: structură, ESLint, Vitest 107/107, build.
+- În Chromium, la 375 și 1280 px, niciun ecran nu are scroll orizontal; `document.fonts` arată Edwin și Atkinson
+  încărcate.
+- Acordorul cu semnal sintetic (un oscilator în locul microfonului, doar pentru test): la 329,63 Hz afișează E4 și
+  „Acordat”, în verde; la 322 Hz, −41 cenți și „Prea jos: strânge coarda”.
+- Conturile, din browser: cont nou (Ana) → cântare nouă „În așteptare” → admin → cântarea apare în Aprobări.
+- Machetele: prima variantă a scriptului a mutat greșit inima și eticheta unui rând din lista de pe desktop (le-a
+  atribuit rândului de dedesubt). Agentul a refăcut machetele de dinainte, a corectat scriptul și l-a rulat din nou;
+  după aceea a verificat că nu există id-uri duplicate și s-a uitat la fiecare SVG modificat.
+
+**Verificare (eu):** _(completează)_
+**Am respins / corectat:** _(completează)_
+**Rămâne deschis:**
+
+- De verificat pe un telefon, seara: contrastul și dacă acordurile se citesc de la jumătate de metru.
+- Machetele trebuie deschise în excalidraw.com, să văd că se încarcă fără erori.
+- Edwin are `font-display: swap`: la prima încărcare, versurile apar o clipă în fontul de rezervă, până se încarcă
+  Edwin.
+- Pe formularul de cântare nouă, tonalitatea rămâne C oricare ar fi acordurile. Așa era și înainte; nu ține de design.
+
+---
+
+## 2026-12-17: Redesign după brief (instrument, nu panou de administrare)
+
+**Cerere:** am lipit un brief în engleză („Senior Product Designer + Senior Frontend Engineer”): interfață de calitate
+comercială, minimalistă, cu ierarhie clară; inspirată de aplicații muzicale profesionale, fără să le copieze. Interzise:
+carduri rotunjite peste tot, sticlă și blur, gradiente, strălucire, umbre grele, titluri uriașe, carduri în carduri,
+iconițe decorative. Paletă de cărbune cald cu accent chihlimbar, acordorul ca piesă centrală, un sistem de componente
+consecvent, layout reorganizat pentru telefon, tabletă și desktop. Fără date inventate și fără dependențe noi; la final,
+verificare în browser. Brieful pomenea o captură de ecran, dar nu era atașată; agentul a pornit de la cod.
+
+**Ce a făcut agentul:**
+
+- `src/style.css`: paleta nouă (tabelul e în `arhitectura.md`, la „Identitate vizuală”), două raze (6 px pentru
+  controale, 10 px pentru panouri) și clasele `.btn-primary/-secondary/-danger`, `.btn-icon`, `.field`, `.select`,
+  `.switch`, `.range`, `.badge`, `.notice`, `.label`, plus eticheta `data-tip` pentru butoanele doar cu iconiță.
+  Focusul de la tastatură e un contur de 2 px în accent; câmpurile îl arată prin chenar, ca să nu apară două inele.
+- `AppNav`: bară cu 4 file jos sub 768 px, șină de iconițe de 76 px de la `md:`, bară laterală de 224 px de la `lg:`.
+  Numărul cântărilor în așteptare stă pe iconiță sau la capătul rândului și are text pentru cititoarele de ecran.
+- Acordorul (`TunerView`, `TunerGauge`, `StringButton`), un singur panou:
+  - sus, starea microfonului, un indicator de nivel cu 16 segmente și butonul Pornește/Oprește;
+  - cadran în stilul unui VU-metru: gradații la 2 cenți, zona de ±5 cenți și trei leduri pe axul acului (prea jos,
+    acordat, prea sus);
+  - nota mare, apoi Frecvență, Abatere și Țintă, cu „–” când nu există citire;
+  - coardele pe un rând, cu Auto primul; linia de sub fiecare coardă e mai groasă la corzile groase;
+  - Acordaj și Calibrare La4 (−/+ în loc de glisor) în coloana din dreapta pe desktop, sub coarde pe telefon.
+- `src/lib/pitch.js`: `inputLevel` (RMS → dBFS, întins pe −60…0 dB), `formatHz`, `formatCents` (cu semnul minus
+  tipografic). `useTuner` întoarce și `level`.
+- Listele (`SongCard`, `ApprovalCard`, `ToolCard`) sunt rânduri despărțite de o linie, cu tonalitatea într-o cutie
+  mică; lista de cântări are o singură coloană. `ChipGroup` a devenit control segmentat, iar `KeyPicker` un grup legat
+  − / tonalitate / +.
+- Cântarea: setările de citire stau deasupra versurilor pe telefon și într-o coloană fixă în dreapta pe desktop;
+  „Arată acordurile” a devenit comutatorul „Acorduri”.
+- Metronomul: un panou cu BPM mare, segmente pentru timpi, glisor cu pista plină până la valoare și butoanele jos.
+- Contul: avatar cu inițiale (`initials()` în `auth.js`); contoarele sunt colorate doar când trec de 0.
+- `songCountLabel()` în `songs.js`: „o cântare”, „3 cântări”, „20 de cântări”.
+- `ConfirmDialog` + `useConfirm`: dialogul aplicației (`<dialog>`) ia locul lui `window.confirm` la ștergere, la
+  respingere și la plecarea din formular cu text nesalvat. „Renunță” e primul și primește focusul; Escape și clicul pe
+  fundal înseamnă tot „Renunță”.
+- Cele 8 machete refăcute pe noul aspect, cu același generator ca înainte; cele 17 capturi refăcute.
+- `arhitectura.md` (identitate vizuală, responsive, componente, fluxul acordorului), AGENTS.md, skill-ul `ecran-nou`
+  (regulile de stil), `cerinte.md`. Niciun pachet nou.
+
+**Verificare (agent):**
+
+- `npm run check` trece: structură (14 componente, 9 cu emits), ESLint, Vitest 117/117, build.
+- Teste noi: `inputLevel`, `formatHz`, `formatCents`, `songCountLabel`, `initials`; `ConfirmDialog` (deschidere,
+  emits, Escape); `useConfirm` (promisiunea, cererea înlocuită); în `views.test.js`, ștergerea unei cântări prin dialog
+  (Renunță o păstrează, Șterge o elimină). Un selector din `components.test.js` s-a schimbat în `.badge`.
+- În Chromium, pe serverul Vite: fără derulare orizontală la 375, 768, 1024, 1280 și 1440 px; nicio eroare sau
+  avertizare în consolă.
+- Controalele, încercate din browser: La4 +1 → 441 Hz; coarda 5 aleasă manual și înapoi la Auto; Drop D schimbă coarda
+  6 în D2; căutarea „seara” lasă un rând; favorite + filtru; transpunere +2 (primul acord devine Bm) și „Revino la Am”;
+  inserarea unui acord la cursor; dialogul de plecare (Escape păstrează formularul); ștergere cu Renunță și cu Șterge;
+  respingere din Aprobări; „Doar disponibile” lasă 3 instrumente; metronom: 3/4, +1 BPM, tap tempo, pornire și oprire.
+- Semnal sintetic (un oscilator în locul microfonului, doar pentru test și capturi): la 110,5 Hz, Auto alege coarda 5
+  și indicatorul de nivel se aprinde; la 329,63 Hz afișează E4, 0 cenți și „Acordat” (captura
+  `acordor-1280-semnal-sintetic-e4.png`).
+- Contrast pe fundal (WCAG): text 15,4, text secundar 6,7, accent 7,9, „Acordat” 9,0, „În așteptare” 8,3, erori 6,1.
+- Machetele: un script a verificat cadrele, id-urile unice și punctele liniilor; SVG-urile au fost inspectate. Agentul
+  nu a mai încărcat machetele cu biblioteca Excalidraw, cum făcuse la prima versiune.
+
+**Verificare (eu):** _(completează)_
+**Am respins / corectat:** _(completează)_
+**Rămâne deschis:**
+
+- Acordorul cu o chitară reală, pe telefon: dacă nota și ledurile se citesc de la jumătate de metru și cum se mișcă
+  indicatorul de nivel cu un microfon adevărat.
+- Atkinson are doar zero tăiat („440 Hz”, „120 BPM”); dacă deranjează, cifrele mari au nevoie de alt font.
+- Machetele noi trebuie deschise în excalidraw.com.
+
+---
+
 ## Șablon pentru intrările următoare
 
 ```markdown

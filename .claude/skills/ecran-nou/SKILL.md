@@ -33,6 +33,18 @@ Un ecran este complet doar când are, în această ordine, toate elementele de m
 - Un bloc care se repetă devine componentă nouă în `src/components/`, cu `defineProps` și `defineEmits`.
   Componenta nu modifică props: trimite un eveniment, iar părintele schimbă datele.
 - Logica fără UI stă în `src/lib/` (funcții pure, testate). Starea comună stă în `src/composables/`.
+- Stil (detaliile: „Identitate vizuală” în `docs/arhitectura.md`):
+  - Cel mult un `.panel` pe ecran, pentru suprafața principală (instrumentul, previzualizarea). Listele sunt rânduri cu
+    `border-b border-line`, nu carduri; nu pune un panou în alt panou.
+  - Controale din `src/style.css`: `.btn-primary` (o singură acțiune principală pe ecran), `.btn-secondary`,
+    `.btn-danger`, `.btn-icon` (cu `aria-label` și `data-tip`), `.field`, `.select`, `.switch`, `.range`, `.badge`,
+    `.notice`, `.label`. Pentru alegeri dintr-un set mic folosește `ChipGroup` (control segmentat).
+  - `font-serif` (Edwin) doar pentru conținutul muzical: titlul și versurile cântării. Interfața, numerele și titlurile
+    de ecran rămân în `font-sans`, cu `tabular-nums` pe valorile care se schimbă.
+  - Culorile vin din tokenuri (`text-accent`, `bg-surface`, `text-muted`), nu din valori hex. `text-subtle` nu se
+    folosește pentru text citit. Fără umbre, gradiente sau `backdrop-blur`.
+  - Confirmările trec prin `useConfirm()` (dialogul aplicației), nu prin `window.confirm`.
+- Informațiile de pe un rând se scriu ca propoziție („Original: Am (La minor). Cântare demo.”), nu legate cu „·”.
 
 ## 4. Reactivitate
 
@@ -43,7 +55,8 @@ Un ecran este complet doar când are, în această ordine, toate elementele de m
 
 ## 5. Responsive (375 și 1280 px)
 
-- Scrie întâi pentru mobil. Prefixul `lg:` (1024 px+) schimbă layoutul pentru desktop.
+- Scrie întâi pentru mobil. Prefixul `lg:` (1024 px+) schimbă layoutul pentru desktop; reorganizează conținutul,
+  nu doar îl micșora. Între 768 și 1023 px meniul e o șină de iconițe, deci conținutul are aproape toată lățimea.
 - Pe grile pune `grid-cols-1` și `min-w-0` pe copii, altfel conținutul lat iese din ecranul de 375 px.
 - Butoanele și țintele de atingere au minimum 44 px (`h-11`, `size-11`).
 - Verifică în DevTools (Ctrl+Shift+M) la 375 × 812 și 1280 × 800: fără scroll orizontal, navigarea jos nu acoperă butoane.

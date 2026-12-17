@@ -34,3 +34,6 @@ Regula cursului: ce nu poți explica nu se punctează. Pentru fiecare bloc, desc
   trimite la `/autentificare?inapoi=/admin`. `useSongs` refuză oricum aprobarea dacă utilizatorul nu e admin.
 - **Ce face `min-w-0`?** Elementele dintr-o grilă nu se micșorează implicit sub lățimea conținutului; `min-w-0` le
   permite, deci pagina nu iese din ecranul de 375 px.
+- **De unde vin culorile și fonturile?** Din `@theme` în `src/style.css`: Tailwind face din fiecare token o clasă
+  (`--color-accent` → `text-accent`, `bg-accent`). Fonturile sunt fișiere din `src/assets/fonts/`, cu licența OFL,
+  deci aplicația nu cere nimic de la Google Fonts.

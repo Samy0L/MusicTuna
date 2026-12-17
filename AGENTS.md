@@ -36,8 +36,9 @@ lista oficială de pachete este `package-lock.json`.
 |---|---|
 | `src/views/` | câte un fișier pentru fiecare ecran (rută) |
 | `src/components/` | componente refolosibile, cu props și emits |
-| `src/composables/` | stare și efecte: `useAuth`, `useSongs`, `useTuner`, `useMetronome`, `usePersistentRef` |
+| `src/composables/` | stare și efecte: `useAuth`, `useSongs`, `useTuner`, `useMetronome`, `useConfirm`, `usePersistentRef` |
 | `src/lib/` | logică pură, fără Vue: `auth.js`, `pitch.js`, `theory.js`, `songs.js`, `storage.js` |
+| `src/assets/fonts/` | Edwin și Atkinson Hyperlegible Next, cu licența OFL; fișierele Edwin rămân nemodificate |
 | `src/router.js` | rutele, cu `name`, `meta.title` și `meta.requiresAuth` / `meta.requiresAdmin` |
 | `tests/` | Vitest + Vue Test Utils |
 | `docs/machete/` | machetele Excalidraw, câte una pentru fiecare rută |
