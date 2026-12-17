@@ -52,6 +52,8 @@ Un ecran este complet doar când are, în această ordine, toate elementele de m
 - `v-model` pe fiecare câmp de formular. Pe componente proprii: prop `modelValue` + emit `update:modelValue`.
 - `v-for` mereu cu `:key` stabil (id, nu index, când lista se poate reordona).
 - `v-if` / `v-else` pentru stări goale, erori și încărcare. Niciodată `v-if` și `v-for` pe același element.
+- Fără `computed` și `watch`: valorile calculate sunt funcții apelate în template (`v-for="song in visible()"`),
+  setările se salvează cu `saveJson` în funcția care le schimbă, iar efectele unei alegeri stau în handlerul ei.
 - Fără date simulate: dacă o funcție (audio, analiză) nu există, ecranul spune „Indisponibil”.
 
 ## 5. Responsive (375 și 1280 px)

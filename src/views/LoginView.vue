@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import ChipGroup from '../components/ChipGroup.vue'
@@ -25,32 +25,40 @@ const password = ref('')
 const errors = ref([])
 
 // ?inapoi=/cantari/nou: pagina la care revii după login. Acceptăm doar adrese din aplicație.
-const redirect = computed(() => safeRedirect(route.query.inapoi))
+function redirect() {
+  return safeRedirect(route.query.inapoi)
+}
+
+function isNew() {
+  return mode.value === 'cont-nou'
+}
 
 // Erorile vechi nu mai au sens după ce schimbi între „Intră în cont” și „Cont nou”.
-watch(mode, () => {
+function clearErrors() {
   errors.value = []
-})
-
-const isNew = computed(() => mode.value === 'cont-nou')
+}
 
 // Un utilizator conectat ajunge aici cu ?inapoi= doar dacă a cerut o pagină de admin.
-const needsAdmin = computed(() => redirect.value !== null && redirect.value.startsWith('/admin'))
+function needsAdmin() {
+  return redirect() !== null && redirect().startsWith('/admin')
+}
 
 // Cântările utilizatorului conectat, pe statusuri, pentru profil.
-const myCounts = computed(() => {
+function myCounts() {
   const counts = { approved: 0, pending: 0, rejected: 0 }
-  songs.value.filter((song) => isOwnSong(song, currentUser.value)).forEach((song) => counts[songStatus(song)]++)
+  for (const song of songs()) {
+    if (isOwnSong(song, currentUser())) counts[songStatus(song)]++
+  }
   return counts
-})
+}
 
 function submit() {
   const fields = { name: name.value, email: email.value, password: password.value }
-  errors.value = isNew.value ? register(fields) : login(fields)
+  errors.value = isNew() ? register(fields) : login(fields)
   if (errors.value.length) return
   password.value = ''
-  if (redirect.value) router.replace(redirect.value)
-  else router.replace(isAdmin.value ? '/admin' : '/cantari')
+  if (redirect()) router.replace(redirect())
+  else router.replace(isAdmin() ? '/admin' : '/cantari')
 }
 
 function signOut() {
@@ -61,19 +69,19 @@ function signOut() {
 
 <template>
   <PageHeader
-    :title="currentUser ? 'Cont' : 'Autentificare'"
-    :subtitle="currentUser ? '' : 'Contul e opțional: acordorul, metronomul și cântările publicate merg și fără cont.'"
+    :title="currentUser() ? 'Cont' : 'Autentificare'"
+    :subtitle="currentUser() ? '' : 'Contul e opțional: acordorul, metronomul și cântările publicate merg și fără cont.'"
   />
 
   <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-16">
     <!-- Conectat: profilul și deconectarea. -->
     <section
-      v-if="currentUser"
+      v-if="currentUser()"
       class="min-w-0 space-y-6"
       aria-label="Profil"
     >
       <p
-        v-if="needsAdmin && !isAdmin"
+        v-if="needsAdmin() && !isAdmin()"
         role="alert"
         class="notice border-warn/40 bg-warn/8 text-warn"
       >
@@ -83,22 +91,22 @@ function signOut() {
         <span
           class="grid size-12 shrink-0 place-items-center rounded-full bg-elevated text-base font-semibold text-accent"
           aria-hidden="true"
-        >{{ initials(currentUser.name) }}</span>
+        >{{ initials(currentUser().name) }}</span>
         <div class="min-w-0">
           <p class="text-[13px] text-muted">
             Conectat ca
           </p>
           <p class="truncate text-lg font-semibold">
-            {{ currentUser.name }}
+            {{ currentUser().name }}
           </p>
           <p class="truncate text-sm text-muted">
-            {{ currentUser.email }} ({{ isAdmin ? 'admin' : 'utilizator' }})
+            {{ currentUser().email }} ({{ isAdmin() ? 'admin' : 'utilizator' }})
           </p>
         </div>
       </div>
 
       <p
-        v-if="isAdmin"
+        v-if="isAdmin()"
         class="text-sm text-muted"
       >
         Cântările adăugate de tine se publică direct. Pe cele trimise de utilizatori le aprobi în ecranul Aprobări.
@@ -112,7 +120,7 @@ function signOut() {
             Publicate
           </dt>
           <dd class="mt-0.5 text-xl font-semibold tabular-nums">
-            {{ myCounts.approved }}
+            {{ myCounts().approved }}
           </dd>
         </div>
         <div class="px-3 py-3">
@@ -121,9 +129,9 @@ function signOut() {
           </dt>
           <dd
             class="mt-0.5 text-xl font-semibold tabular-nums"
-            :class="myCounts.pending ? 'text-warn' : ''"
+            :class="myCounts().pending ? 'text-warn' : ''"
           >
-            {{ myCounts.pending }}
+            {{ myCounts().pending }}
           </dd>
         </div>
         <div class="px-3 py-3">
@@ -132,23 +140,23 @@ function signOut() {
           </dt>
           <dd
             class="mt-0.5 text-xl font-semibold tabular-nums"
-            :class="myCounts.rejected ? 'text-danger' : ''"
+            :class="myCounts().rejected ? 'text-danger' : ''"
           >
-            {{ myCounts.rejected }}
+            {{ myCounts().rejected }}
           </dd>
         </div>
       </dl>
 
       <div class="flex flex-wrap gap-2">
         <RouterLink
-          :to="isAdmin ? '/admin' : '/cantari/nou'"
+          :to="isAdmin() ? '/admin' : '/cantari/nou'"
           class="btn-primary"
         >
           <AppIcon
-            :name="isAdmin ? 'shield' : 'plus'"
+            :name="isAdmin() ? 'shield' : 'plus'"
             :size="16"
           />
-          {{ isAdmin ? 'Deschide aprobările' : 'Cântare nouă' }}
+          {{ isAdmin() ? 'Deschide aprobările' : 'Cântare nouă' }}
         </RouterLink>
         <button
           type="button"
@@ -172,7 +180,7 @@ function signOut() {
       @submit.prevent="submit"
     >
       <p
-        v-if="redirect"
+        v-if="redirect()"
         class="notice border-line-strong text-ink"
       >
         Intră în cont ca să continui.
@@ -182,10 +190,11 @@ function signOut() {
         :options="modes"
         label="Alege între intrare în cont și cont nou"
         stretch
+        @update:model-value="clearErrors"
       />
 
       <label
-        v-if="isNew"
+        v-if="isNew()"
         class="block"
       >
         <span class="label">Nume</span>
@@ -213,12 +222,12 @@ function signOut() {
         <input
           v-model="password"
           type="password"
-          :autocomplete="isNew ? 'new-password' : 'current-password'"
+          :autocomplete="isNew() ? 'new-password' : 'current-password'"
           class="field"
-          :placeholder="isNew ? `Cel puțin ${MIN_PASSWORD_LENGTH} caractere` : ''"
+          :placeholder="isNew() ? `Cel puțin ${MIN_PASSWORD_LENGTH} caractere` : ''"
         >
         <span
-          v-if="isNew"
+          v-if="isNew()"
           class="mt-1.5 block text-xs text-muted"
         >
           Parola se păstrează necriptată în acest browser. Nu folosi o parolă pe care o ai și în alt cont.
@@ -242,7 +251,7 @@ function signOut() {
         type="submit"
         class="btn-primary w-full"
       >
-        {{ isNew ? 'Creează contul' : 'Intră în cont' }}
+        {{ isNew() ? 'Creează contul' : 'Intră în cont' }}
       </button>
       <p class="text-center text-sm text-muted">
         Sau

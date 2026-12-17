@@ -1,11 +1,11 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import StringButton from '../components/StringButton.vue'
 import TunerGauge from '../components/TunerGauge.vue'
-import { usePersistentRef } from '../composables/usePersistentRef.js'
 import { useTuner } from '../composables/useTuner.js'
+import { loadJson, saveJson } from '../lib/storage.js'
 import {
   IN_TUNE_CENTS,
   TUNINGS,
@@ -20,63 +20,84 @@ import {
 
 const A4_MIN = 430
 const A4_MAX = 450
-const a4 = usePersistentRef('a4', 440)
-const tuningId = usePersistentRef('tuning', 'standard')
+// Calibrarea și acordajul rămân salvate în browser (localStorage).
+const a4 = ref(loadJson('a4', 440))
+const tuningId = ref(loadJson('tuning', 'standard'))
 const selected = ref(null) // numărul coardei alese manual; null = Auto
 
 const { status, error, reading, holding, level, start, stop } = useTuner()
 
-const tuning = computed(() => TUNINGS.find((t) => t.id === tuningId.value) ?? TUNINGS[0])
+// Toate valorile de mai jos sunt funcții: cât timp microfonul e pornit, citirea (`reading`) se schimbă la fiecare
+// cadru, ecranul se redesenează, iar funcțiile se apelează din nou cu citirea nouă.
+function tuning() {
+  return TUNINGS.find((t) => t.id === tuningId.value) ?? TUNINGS[0]
+}
 
 // Coardele, de la 6 (cea mai groasă) la 1, cu frecvența țintă calculată din La4.
-const strings = computed(() =>
-  tuning.value.strings.map((midi, index) => ({
+function strings() {
+  return tuning().strings.map((midi, index) => ({
     number: 6 - index,
     ...midiName(midi),
     frequency: midiToFrequency(midi, a4.value),
-  })),
-)
+  }))
+}
 
 // Ținta: coarda aleasă manual sau, în modul Auto, coarda cea mai apropiată de sunetul auzit.
-const target = computed(() => {
-  if (selected.value !== null) return strings.value.find((s) => s.number === selected.value)
+function target() {
+  if (selected.value !== null) return strings().find((s) => s.number === selected.value)
   if (!reading.value) return null
-  return strings.value[nearestString(reading.value.frequency, tuning.value.strings, a4.value)]
-})
+  return strings()[nearestString(reading.value.frequency, tuning().strings, a4.value)]
+}
 
-const cents = computed(() => (reading.value && target.value ? centsOff(reading.value.frequency, target.value.frequency) : null))
-const heard = computed(() => (reading.value ? midiName(frequencyToMidi(reading.value.frequency, a4.value)) : null))
-const inTune = computed(() => cents.value !== null && !holding.value && Math.abs(cents.value) <= IN_TUNE_CENTS)
+// Abaterea în cenți față de țintă sau null fără citire.
+function cents() {
+  if (!reading.value || !target()) return null
+  return centsOff(reading.value.frequency, target().frequency)
+}
+
+// Nota auzită, oricare ar fi ea (ex. „G3” chiar dacă ținta e D3).
+function heard() {
+  if (!reading.value) return null
+  return midiName(frequencyToMidi(reading.value.frequency, a4.value))
+}
+
+function inTune() {
+  return cents() !== null && !holding.value && Math.abs(cents()) <= IN_TUNE_CENTS
+}
 
 // Starea afișată de cele trei leduri și de textul de sub notă.
-const pitchState = computed(() => {
-  if (cents.value === null) return null
-  if (inTune.value) return 'tuned'
-  return cents.value < 0 ? 'flat' : 'sharp'
-})
+function pitchState() {
+  if (cents() === null) return null
+  if (inTune()) return 'tuned'
+  return cents() < 0 ? 'flat' : 'sharp'
+}
 
-const hint = computed(() => {
-  if (pitchState.value === 'tuned') return 'Acordat'
-  if (pitchState.value === 'flat') return 'Prea jos: strânge coarda'
-  if (pitchState.value === 'sharp') return 'Prea sus: slăbește coarda'
+function hint() {
+  if (pitchState() === 'tuned') return 'Acordat'
+  if (pitchState() === 'flat') return 'Prea jos: strânge coarda'
+  if (pitchState() === 'sharp') return 'Prea sus: slăbește coarda'
   if (status.value === 'listening') return 'Ciupește o coardă.'
   return 'Pornește microfonul ca să acordezi.'
-})
+}
 
-const micStatus = computed(() => {
+function micStatus() {
   if (status.value === 'starting') return 'Se cere accesul la microfon…'
   if (status.value === 'listening') return 'Microfon pornit'
   if (status.value === 'error') return 'Microfon indisponibil'
   return 'Microfon oprit'
-})
+}
 
 // Indicatorul de nivel: 16 segmente; ultimele două (peste -7,5 dBFS) arată că semnalul e prea tare.
 const SEGMENTS = 16
-const litSegments = computed(() => Math.round(level.value * SEGMENTS))
+function litSegments() {
+  return Math.round(level.value * SEGMENTS)
+}
 
-watch(tuningId, () => {
+// Alt acordaj: revenim la Auto, pentru că numărul coardei alese ar avea altă notă.
+function changeTuning(event) {
   selected.value = null
-})
+  saveJson('tuning', event.target.value)
+}
 
 function selectString(number) {
   selected.value = selected.value === number ? null : number
@@ -84,6 +105,7 @@ function selectString(number) {
 
 function stepA4(delta) {
   a4.value = Math.min(A4_MAX, Math.max(A4_MIN, a4.value + delta))
+  saveJson('a4', a4.value)
 }
 
 function toggleListening() {
@@ -113,7 +135,7 @@ function toggleListening() {
       />
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm">
-          {{ micStatus }}
+          {{ micStatus() }}
         </p>
         <div
           class="mt-1.5 flex h-2 gap-0.5"
@@ -124,7 +146,7 @@ function toggleListening() {
             :key="segment"
             class="w-1 rounded-[1px]"
             :class="
-              segment > litSegments || status !== 'listening'
+              segment > litSegments() || status !== 'listening'
                 ? 'bg-line-strong'
                 : segment > SEGMENTS - 2
                   ? 'bg-danger'
@@ -174,32 +196,32 @@ function toggleListening() {
       <div class="flex min-w-0 flex-col items-center px-4 pt-5 pb-5 [grid-area:display] sm:px-8 lg:pt-7 lg:pb-6">
         <TunerGauge
           class="max-w-[32rem]"
-          :cents="cents"
-          :in-tune="inTune"
+          :cents="cents()"
+          :in-tune="inTune()"
         />
         <p
           class="mt-2 text-[4.5rem] leading-none font-semibold tracking-tight lg:text-[5.5rem]"
-          :class="inTune ? 'text-tuned' : ''"
+          :class="inTune() ? 'text-tuned' : ''"
         >
           <span
-            v-if="!heard"
+            v-if="!heard()"
             class="font-extralight text-subtle"
             aria-hidden="true"
-          >–</span>{{ heard?.name }}<sub
-            v-if="heard"
+          >–</span>{{ heard()?.name }}<sub
+            v-if="heard()"
             class="ml-0.5 align-baseline text-2xl font-normal text-muted"
-          >{{ heard.octave }}</sub>
+          >{{ heard().octave }}</sub>
         </p>
         <p
           class="mt-3 min-h-5 text-sm font-medium"
           :class="{
-            'text-tuned': pitchState === 'tuned',
-            'text-accent': pitchState === 'flat' || pitchState === 'sharp',
-            'text-muted': !pitchState,
+            'text-tuned': pitchState() === 'tuned',
+            'text-accent': pitchState() === 'flat' || pitchState() === 'sharp',
+            'text-muted': !pitchState(),
           }"
           aria-live="polite"
         >
-          {{ hint }}
+          {{ hint() }}
         </p>
         <p
           v-if="holding"
@@ -229,8 +251,8 @@ function toggleListening() {
             Abatere
           </dt>
           <dd class="mt-1 truncate text-lg font-semibold tabular-nums">
-            <template v-if="cents !== null">
-              {{ formatCents(cents) }}<span class="ml-1 text-sm font-normal text-muted">cenți</span>
+            <template v-if="cents() !== null">
+              {{ formatCents(cents()) }}<span class="ml-1 text-sm font-normal text-muted">cenți</span>
             </template>
             <span
               v-else
@@ -243,8 +265,8 @@ function toggleListening() {
             Țintă
           </dt>
           <dd class="mt-1 truncate text-lg font-semibold tabular-nums">
-            <template v-if="target">
-              {{ target.name }}{{ target.octave }}<span class="ml-1.5 hidden text-sm font-normal text-muted sm:inline">{{ formatHz(target.frequency) }} Hz</span>
+            <template v-if="target()">
+              {{ target().name }}{{ target().octave }}<span class="ml-1.5 hidden text-sm font-normal text-muted sm:inline">{{ formatHz(target().frequency) }} Hz</span>
             </template>
             <span
               v-else
@@ -274,13 +296,13 @@ function toggleListening() {
             Auto
           </button>
           <StringButton
-            v-for="string in strings"
+            v-for="string in strings()"
             :key="string.number"
             :note="string.name"
             :octave="string.octave"
             :number="string.number"
             :selected="selected === string.number"
-            :detected="selected === null && target?.number === string.number"
+            :detected="selected === null && target()?.number === string.number"
             @select="selectString"
           />
         </div>
@@ -292,6 +314,7 @@ function toggleListening() {
           <select
             v-model="tuningId"
             class="select w-full"
+            @change="changeTuning"
           >
             <option
               v-for="option in TUNINGS"

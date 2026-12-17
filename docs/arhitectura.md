@@ -8,7 +8,7 @@ flowchart TD
     Router --> Views["src/views/*View.vue<br/>câte unul pe rută"]
     Views --> Components["src/components/*.vue<br/>props ↓ · emits ↑"]
     Router -. "beforeEach: requiresAuth / requiresAdmin" .-> Composables
-    Views --> Composables["src/composables/<br/>useAuth · useSongs · useTuner · useMetronome · usePersistentRef"]
+    Views --> Composables["src/composables/<br/>useAuth · useSongs · useTuner · useMetronome"]
     Composables --> Lib["src/lib/<br/>auth.js · pitch.js · theory.js · songs.js · storage.js"]
     Components --> Lib
     Composables --> Mic[("Microfon<br/>Web Audio API")]
@@ -19,6 +19,11 @@ flowchart TD
   testată direct în `tests/pitch.test.js`, `tests/theory.test.js`, `tests/songs.test.js` și `tests/auth.test.js`.
 - **`src/composables/`**: stare reactivă și efecte (microfon, sunet, salvare, sesiune). `useSongs` și `useAuth` țin
   starea la nivel de modul, deci toate ecranele, meniul și routerul văd aceleași date fără Pinia.
+- **Fără `computed` și `watch`** (nu s-au făcut la curs). Valorile calculate sunt funcții apelate în template
+  (`currentUser()`, `visible()`, `cents()`): Vue le apelează la fiecare redesenare și ține minte ce `ref`-uri citesc,
+  deci ecranul se actualizează la fel. Prețul: rezultatul nu e păstrat între redesenări, iar funcțiile se recalculează;
+  la câteva cântări și 6 coarde nu se simte. Salvarea în localStorage se face explicit, în funcția care schimbă datele
+  (`addSong`, `toggleFavorite`, `stepA4`...), iar reacțiile la o alegere stau în handlere (`changeTuning`, `changeMode`).
 - **`src/components/`**: blocuri care se repetă. Primesc date prin **props** și anunță acțiunile prin **emits**.
 - **`ConfirmDialog`**: confirmările (ștergere, respingere, plecare cu text nesalvat) trec prin dialogul aplicației, nu
   prin `window.confirm`. Ecranul ține un `ref` (de ex. `askDelete`), afișează dialogul cu `v-if` și face acțiunea
@@ -52,7 +57,7 @@ Ecranele sunt importate direct la începutul lui `router.js`, ca orice component
 | Admin | contul fix `admin@gmail.com` | cântările lui se publică direct (`approved`); aprobă sau respinge cântările `pending` în `/admin`; șterge orice cântare care nu e demo |
 
 - Regulile stau în `src/lib/songs.js`: `canViewSong`, `canDeleteSong`, `visibleSongs`, `songBadge`, `songStatus`.
-  `useSongs` le aplică: `songs` conține doar ce poate vedea utilizatorul curent, iar `approveSong`/`rejectSong`
+  `useSongs` le aplică: `songs()` întoarce doar ce poate vedea utilizatorul curent, iar `approveSong`/`rejectSong`
   refuză orice cont care nu e admin.
 - O cântare `pending` sau `rejected` o văd doar autorul și adminul. Cântările salvate înainte de conturi nu au
   status și contează ca publicate (fără autor, deci doar adminul le poate șterge).
@@ -208,5 +213,5 @@ Focusul de la tastatură e un contur de 2 px în `accent`, pe toate elementele i
 | `createWebHistory` + `404.html` | Adrese curate (`/cantari/nou`) atât pe Pages, cât și în nginx. |
 | `AnalyserNode` în loc de `AudioWorklet` | E mai simplu. 4096 de eșantioane la fiecare cadru de animație sunt suficiente pentru acordaj. |
 | JavaScript, nu TypeScript | Mai puțină configurare pentru un proiect de curs. Contractele sunt documentate în props și JSDoc. |
-| Cod la nivelul cursului | Ecranele și componentele folosesc construcțiile Vue de bază (`ref`, `computed`, `watch`, `v-model`, `v-if`, `v-for`, props și emits) și Vue Router, fără promisiuni proprii, `nextTick` sau `useTemplateRef`. Rămân mai grele doar părțile fără de care funcția nu merge: algoritmul YIN din `src/lib/pitch.js`, transpunerea pe trepte din `src/lib/theory.js` și accesul la microfon și sunet din `useTuner` și `useMetronome`. |
-| Metronom cu `setInterval` | Codul e scurt și ușor de explicat: la fiecare bătaie se cântă un clic. Limita: `setInterval` poate întârzia câteva milisecunde dacă pagina e ocupată, iar în fundal browserul îl încetinește. |
+| Cod la nivelul cursului | Ecranele și componentele folosesc `ref`, funcții, `v-model`, `v-if`, `v-for`, evenimente, props și emits și Vue Router, fără `computed`, `watch`, promisiuni proprii, `nextTick` sau `useTemplateRef`. Rămân mai grele doar părțile fără de care funcția nu merge: algoritmul YIN din `src/lib/pitch.js`, transpunerea pe trepte din `src/lib/theory.js` și accesul la microfon și sunet din `useTuner` și `useMetronome`. |
+| Metronom cu `setTimeout` | Codul e scurt și ușor de explicat: la fiecare bătaie se cântă un clic și se programează bătaia următoare, cu tempoul curent (fără `watch`). Momentul se socotește de la bătaia planificată, deci întârzierile nu se adună. Limita: o bătaie poate întârzia câteva milisecunde dacă pagina e ocupată, iar în fundal browserul încetinește timerele. |

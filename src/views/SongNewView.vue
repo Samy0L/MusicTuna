@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import ChipGroup from '../components/ChipGroup.vue'
 import ChordSheet from '../components/ChordSheet.vue'
@@ -31,17 +31,30 @@ const modes = ref([
   { value: 'minor', label: 'Minor' },
 ])
 
-watch(mode, (value) => {
+// La schimbarea modului, tonalitatea revine la Do major sau La minor.
+function changeMode(value) {
+  mode.value = value
   key.value = value === 'minor' ? 'Am' : 'C'
-})
+}
 
 // Erorile de acorduri apar imediat; restul (ex. titlu lipsă) după prima încercare de salvare.
-const errors = computed(() =>
-  submitted.value ? validateSong({ title: title.value, key: key.value, text: text.value }) : validateChart(text.value),
-)
-const quickChords = computed(() => diatonicChords(key.value))
-const preview = computed(() => parseChart(text.value))
-const customIsValid = computed(() => isChord(customChord.value.trim()))
+function errors() {
+  if (submitted.value) return validateSong({ title: title.value, key: key.value, text: text.value })
+  return validateChart(text.value)
+}
+
+// Acordurile tonalității, pentru butoanele de inserare rapidă.
+function quickChords() {
+  return diatonicChords(key.value)
+}
+
+function preview() {
+  return parseChart(text.value)
+}
+
+function customIsValid() {
+  return isChord(customChord.value.trim())
+}
 
 // Inserează „[Acord]” unde e cursorul în textarea și mută cursorul după acord.
 function insertChord(chord) {
@@ -52,14 +65,14 @@ function insertChord(chord) {
 }
 
 function insertCustom() {
-  if (!customIsValid.value) return
+  if (!customIsValid()) return
   insertChord(customChord.value.trim())
   customChord.value = ''
 }
 
 function save() {
   submitted.value = true
-  if (errors.value.length) return
+  if (errors().length) return
   const song = addSong({ title: title.value, key: key.value, text: text.value })
   if (!song) return
   canLeave = true
@@ -94,10 +107,10 @@ function leave() {
     >
       <p
         class="notice"
-        :class="isAdmin ? 'border-line-strong text-muted' : 'border-warn/40 bg-warn/8 text-warn'"
+        :class="isAdmin() ? 'border-line-strong text-muted' : 'border-warn/40 bg-warn/8 text-warn'"
       >
         {{
-          isAdmin
+          isAdmin()
             ? 'Ești admin: cântarea se publică direct, fără aprobare.'
             : 'Cântarea ajunge la admin spre aprobare. Până atunci o vezi doar tu, marcată „În așteptare”.'
         }}
@@ -119,9 +132,10 @@ function leave() {
         <span class="label">Tonalitate</span>
         <div class="flex flex-wrap items-center gap-3">
           <ChipGroup
-            v-model="mode"
+            :model-value="mode"
             :options="modes"
             label="Modul tonalității"
+            @update:model-value="changeMode"
           />
           <KeyPicker
             v-model="key"
@@ -146,7 +160,7 @@ function leave() {
         <span class="label">Inserează la cursor</span>
         <div class="flex flex-wrap gap-1.5">
           <button
-            v-for="chord in quickChords"
+            v-for="chord in quickChords()"
             :key="chord"
             type="button"
             class="chord h-9 min-w-11 rounded-[var(--radius-control)] border border-line-strong px-2.5 text-sm hover:bg-elevated"
@@ -167,7 +181,7 @@ function leave() {
           <button
             type="button"
             class="btn-secondary"
-            :disabled="!customIsValid"
+            :disabled="!customIsValid()"
             @click="insertCustom"
           >
             Inserează
@@ -176,12 +190,12 @@ function leave() {
       </div>
 
       <ul
-        v-if="errors.length"
+        v-if="errors().length"
         role="alert"
         class="notice space-y-1 border-danger/40 bg-danger/8 text-danger"
       >
         <li
-          v-for="message in errors"
+          v-for="message in errors()"
           :key="message"
         >
           {{ message }}
@@ -223,7 +237,7 @@ function leave() {
       <ChordSheet
         v-if="text.trim()"
         class="mt-4"
-        :lines="preview"
+        :lines="preview()"
         size="sm"
       />
       <p

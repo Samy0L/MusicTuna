@@ -1,5 +1,4 @@
 <script setup>
-import { computed } from 'vue'
 import { firstLyricLine } from '../lib/songs.js'
 import AppIcon from './AppIcon.vue'
 
@@ -10,12 +9,15 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'approve', 'reject'])
 
-const preview = computed(() => firstLyricLine(props.song.text))
-const sentOn = computed(() =>
-  props.song.createdAt
-    ? new Date(props.song.createdAt).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
-    : '',
-)
+function preview() {
+  return firstLyricLine(props.song.text)
+}
+
+// Data trimiterii, ex. „17 decembrie 2026”. Cântările vechi nu au dată.
+function sentOn() {
+  if (!props.song.createdAt) return ''
+  return new Date(props.song.createdAt).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
+}
 </script>
 
 <template>
@@ -30,11 +32,11 @@ const sentOn = computed(() =>
       </span>
       <span class="min-w-0">
         <span class="block truncate font-serif text-lg leading-snug font-bold transition-colors group-hover:text-accent">{{ song.title }}</span>
-        <span class="block truncate text-[13px] text-muted">{{ preview }}</span>
+        <span class="block truncate text-[13px] text-muted">{{ preview() }}</span>
         <span class="mt-1.5 block text-xs break-words text-muted">
           Trimisă de <span class="text-ink">{{ song.authorName || 'utilizator necunoscut' }}</span>
           <template v-if="song.authorEmail"> ({{ song.authorEmail }})</template>
-          <template v-if="sentOn"> pe {{ sentOn }}</template>
+          <template v-if="sentOn()"> pe {{ sentOn() }}</template>
         </span>
       </span>
     </button>

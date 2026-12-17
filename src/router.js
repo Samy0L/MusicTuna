@@ -47,8 +47,8 @@ export function createAppRouter(history = createWebHistory(import.meta.env.BASE_
   router.beforeEach((to) => {
     const { currentUser, isAdmin } = useAuth()
     const login = { name: 'autentificare', query: { inapoi: to.fullPath } }
-    if (to.meta.requiresAdmin && !isAdmin.value) return login
-    if (to.meta.requiresAuth && !currentUser.value) return login
+    if (to.meta.requiresAdmin && !isAdmin()) return login
+    if (to.meta.requiresAuth && !currentUser()) return login
   })
 
   router.afterEach((to) => {

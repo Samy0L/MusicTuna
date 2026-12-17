@@ -1,5 +1,4 @@
 <script setup>
-import { computed } from 'vue'
 import { firstLyricLine } from '../lib/songs.js'
 import AppIcon from './AppIcon.vue'
 
@@ -11,10 +10,16 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'toggle-favorite'])
 
-const preview = computed(() => firstLyricLine(props.song.text))
-const shownBadge = computed(
-  () => props.badge ?? (props.song.demo ? { label: 'Demo', tone: 'violet' } : { label: 'A mea', tone: 'accent' }),
-)
+function preview() {
+  return firstLyricLine(props.song.text)
+}
+
+// Eticheta primită de la părinte; fără ea, „Demo” sau „A mea”.
+function shownBadge() {
+  if (props.badge) return props.badge
+  if (props.song.demo) return { label: 'Demo', tone: 'violet' }
+  return { label: 'A mea', tone: 'accent' }
+}
 const TONES = {
   violet: 'bg-violet/12 text-violet',
   accent: 'bg-accent/12 text-accent',
@@ -37,13 +42,13 @@ const TONES = {
       </span>
       <span class="min-w-0 flex-1">
         <span class="block truncate font-serif text-lg leading-snug font-bold transition-colors group-hover:text-accent">{{ song.title }}</span>
-        <span class="block truncate text-[13px] text-muted">{{ preview }}</span>
+        <span class="block truncate text-[13px] text-muted">{{ preview() }}</span>
       </span>
       <span
         class="badge"
-        :class="TONES[shownBadge.tone] ?? TONES.muted"
+        :class="TONES[shownBadge().tone] ?? TONES.muted"
       >
-        {{ shownBadge.label }}
+        {{ shownBadge().label }}
       </span>
     </button>
     <button

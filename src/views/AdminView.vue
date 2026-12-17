@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import ApprovalCard from '../components/ApprovalCard.vue'
@@ -15,14 +15,18 @@ const router = useRouter()
 const { currentUser, logout } = useAuth()
 const { pendingSongs, approveSong, rejectSong } = useSongs()
 
-const queue = computed(() => [...pendingSongs.value].reverse())
-const subtitle = computed(() => {
-  const count = pendingSongs.value.length
+// Cântările în așteptare, cele mai vechi primele.
+function queue() {
+  return [...pendingSongs()].reverse()
+}
+
+function subtitle() {
+  const count = pendingSongs().length
   if (count === 0) return 'Nicio cântare nu așteaptă aprobarea.'
   const label = songCountLabel(count)
   // „o cântare așteaptă”, „3 cântări așteaptă”: verbul are aceeași formă la singular și la plural.
   return `${label.charAt(0).toUpperCase()}${label.slice(1)} așteaptă aprobarea.`
-})
+}
 
 function openSong(id) {
   router.push({ name: 'cantare', params: { id } })
@@ -32,7 +36,7 @@ function openSong(id) {
 const rejecting = ref(null)
 
 function askReject(id) {
-  rejecting.value = pendingSongs.value.find((s) => s.id === id)
+  rejecting.value = pendingSongs().find((s) => s.id === id)
 }
 
 function confirmReject() {
@@ -49,7 +53,7 @@ function signOut() {
 <template>
   <PageHeader
     title="Aprobări"
-    :subtitle="subtitle"
+    :subtitle="subtitle()"
   >
     <template #actions>
       <button
@@ -68,7 +72,7 @@ function signOut() {
   </PageHeader>
 
   <p class="mb-5 text-sm text-muted">
-    Conectat ca <span class="text-ink">{{ currentUser?.email }}</span>. Cântările adăugate de tine se publică direct.
+    Conectat ca <span class="text-ink">{{ currentUser()?.email }}</span>. Cântările adăugate de tine se publică direct.
     <RouterLink
       to="/cantari/nou"
       class="font-medium text-accent hover:text-accent-strong"
@@ -78,11 +82,11 @@ function signOut() {
   </p>
 
   <ul
-    v-if="queue.length"
+    v-if="queue().length"
     class="border-t border-line"
   >
     <li
-      v-for="song in queue"
+      v-for="song in queue()"
       :key="song.id"
       class="min-w-0"
     >

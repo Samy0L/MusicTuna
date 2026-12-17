@@ -1,17 +1,18 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import ChipGroup from '../components/ChipGroup.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { useMetronome } from '../composables/useMetronome.js'
-import { usePersistentRef } from '../composables/usePersistentRef.js'
+import { loadJson, saveJson } from '../lib/storage.js'
 
 const MIN_BPM = 40
 const MAX_BPM = 220
 const clampBpm = (value) => Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(value)))
 
-const bpm = usePersistentRef('bpm', 90)
-const beatsPerBar = usePersistentRef('beatsPerBar', 4)
+// Setările rămân salvate în browser (localStorage) de la o vizită la alta.
+const bpm = ref(loadJson('bpm', 90))
+const beatsPerBar = ref(loadJson('beatsPerBar', 4))
 const meters = ref([
   { value: 2, label: '2/4' },
   { value: 3, label: '3/4' },
@@ -21,20 +22,32 @@ const meters = ref([
 
 const { running, currentBeat, error, start, stop } = useMetronome(bpm, beatsPerBar)
 
-const tempoName = computed(() => {
+function tempoName() {
   if (bpm.value < 60) return 'Largo'
   if (bpm.value < 76) return 'Adagio'
   if (bpm.value < 108) return 'Andante'
   if (bpm.value < 120) return 'Moderato'
   if (bpm.value < 168) return 'Allegro'
   return 'Presto'
-})
+}
 
 // Cât din pista glisorului e plină (pentru stilul .range).
-const fill = computed(() => `${((bpm.value - MIN_BPM) / (MAX_BPM - MIN_BPM)) * 100}%`)
+function fill() {
+  return `${((bpm.value - MIN_BPM) / (MAX_BPM - MIN_BPM)) * 100}%`
+}
+
+function setBpm(value) {
+  bpm.value = clampBpm(value)
+  saveJson('bpm', bpm.value)
+}
 
 function change(delta) {
-  bpm.value = clampBpm(bpm.value + delta)
+  setBpm(bpm.value + delta)
+}
+
+function changeMeter(value) {
+  beatsPerBar.value = value
+  saveJson('beatsPerBar', value)
 }
 
 // Tap tempo: media intervalelor dintre ultimele apăsări (maximum 5, în ultimele 2,5 s).
@@ -44,7 +57,7 @@ function tap() {
   taps.value = [...taps.value.filter((time) => now - time < 2500), now].slice(-5)
   if (taps.value.length < 2) return
   const span = taps.value[taps.value.length - 1] - taps.value[0]
-  bpm.value = clampBpm(60000 / (span / (taps.value.length - 1)))
+  setBpm(60000 / (span / (taps.value.length - 1)))
 }
 </script>
 
@@ -66,7 +79,7 @@ function tap() {
           {{ bpm }}
         </p>
         <p class="mt-2 text-sm text-muted">
-          BPM, <span class="text-ink">{{ tempoName }}</span>
+          BPM, <span class="text-ink">{{ tempoName() }}</span>
         </p>
         <div
           class="mt-7 flex gap-1.5"
@@ -106,9 +119,10 @@ function tap() {
               :max="MAX_BPM"
               step="1"
               class="range"
-              :style="{ '--fill': fill }"
+              :style="{ '--fill': fill() }"
               aria-labelledby="tempo-label"
               :aria-valuetext="`${bpm} BPM`"
+              @change="setBpm(bpm)"
             >
             <button
               type="button"
@@ -126,9 +140,10 @@ function tap() {
         <div>
           <span class="label">Măsură</span>
           <ChipGroup
-            v-model="beatsPerBar"
+            :model-value="beatsPerBar"
             :options="meters"
             label="Măsura"
+            @update:model-value="changeMeter"
           />
         </div>
       </div>

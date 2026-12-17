@@ -17,6 +17,8 @@ async function renderAt(path) {
 }
 
 const buttonWithText = (wrapper, text) => wrapper.findAll('button').find((b) => b.text() === text)
+// Ce a salvat aplicația în localStorage (fără computed/watch, fiecare schimbare salvează explicit).
+const saved = (key) => JSON.parse(localStorage.getItem(`musictuna.${key}`))
 
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -71,6 +73,12 @@ describe('Acordor', () => {
     await wrapper.find('select').setValue('drop-d')
     expect(wrapper.find('[aria-label="Coarda 6: D2"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Auto: coarda e aleasă după sunetul auzit.')
+    expect(saved('tuning')).toBe('drop-d')
+    await wrapper.find('[aria-label="Crește La4 cu 1 Hz"]').trigger('click')
+    expect(saved('a4')).toBe(441)
+    await wrapper.find('select').setValue('standard')
+    await wrapper.find('[aria-label="Scade La4 cu 1 Hz"]').trigger('click')
+    expect(saved('a4')).toBe(440)
   })
 })
 
@@ -94,8 +102,25 @@ describe('Cântări', () => {
     await wrapper.find('[aria-label="Urcă un semiton"]').trigger('click')
     expect(chords().slice(0, 4)).toEqual(['D', 'A', 'Bm', 'G'])
     expect(wrapper.text()).toContain('Original: C')
+    expect(saved('readingKeys.v1')['demo-lumina']).toBe('D')
     await wrapper.find('button.text-accent').trigger('click')
     expect(chords()[0]).toBe('C')
+    expect(saved('readingKeys.v1')['demo-lumina']).toBeUndefined()
+  })
+
+  it('salvează favoritele și preferințele de citire', async () => {
+    const { wrapper } = await renderAt('/cantari/demo-seara')
+    await wrapper.find('[aria-label="Favorită"]').trigger('click')
+    expect(saved('favorites.v1')).toContain('demo-seara')
+    await wrapper.find('input[type="checkbox"]').setValue(false)
+    expect(wrapper.findAll('article .chord')).toHaveLength(0)
+    expect(saved('showChords')).toBe(false)
+    await buttonWithText(wrapper, 'Mare').trigger('click')
+    expect(saved('textSize')).toBe('lg')
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+    await buttonWithText(wrapper, 'Mediu').trigger('click')
+    await wrapper.find('[aria-label="Favorită"]').trigger('click')
+    expect(saved('favorites.v1')).not.toContain('demo-seara')
   })
 
   it('creează o cântare nouă, validează acordurile și o deschide după salvare', async () => {
@@ -127,8 +152,10 @@ describe('Instrumente', () => {
     const { wrapper } = await renderAt('/instrumente/metronom')
     await wrapper.find('[aria-label="Mai repede"]').trigger('click')
     expect(wrapper.text()).toContain('91')
+    expect(saved('bpm')).toBe(91)
     await wrapper.findAll('[aria-pressed]').find((b) => b.text() === '3/4').trigger('click')
     expect(wrapper.findAll('[aria-hidden="true"] > span')).toHaveLength(3)
+    expect(saved('beatsPerBar')).toBe(3)
   })
 })
 
@@ -165,6 +192,8 @@ describe('Conturi și aprobare', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('cantare-noua')
     expect(wrapper.text()).toContain('Cântarea ajunge la admin spre aprobare.')
+    expect(saved('session.v2')).toBe('ana@exemplu.ro')
+    expect(saved('accounts.v2').map((account) => account.email)).toContain('ana@exemplu.ro')
 
     await wrapper.find('input[type="text"]').setValue('Cântecul Anei')
     await wrapper.find('textarea').setValue('[G]Vers [D]nou')
@@ -197,6 +226,7 @@ describe('Conturi și aprobare', () => {
     await wrapper.find('[aria-label="Aprobă „Cântecul Anei”"]').trigger('click')
     expect(wrapper.text()).not.toContain('Cântecul Anei')
     expect(waiting()).toBe(before - 1)
+    expect(saved('songs.v1').find((song) => song.id === id).status).toBe('approved')
 
     // 4. După aprobare, vizitatorul o vede.
     useAuth().logout()

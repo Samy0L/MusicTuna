@@ -38,7 +38,7 @@ lista oficială de pachete este `package-lock.json`.
 |---|---|
 | `src/views/` | câte un fișier pentru fiecare ecran (rută) |
 | `src/components/` | componente refolosibile, cu props și emits |
-| `src/composables/` | stare și efecte: `useAuth`, `useSongs`, `useTuner`, `useMetronome`, `usePersistentRef` |
+| `src/composables/` | stare și efecte: `useAuth`, `useSongs`, `useTuner`, `useMetronome` |
 | `src/lib/` | logică pură, fără Vue: `auth.js`, `pitch.js`, `theory.js`, `songs.js`, `storage.js` |
 | `src/assets/fonts/` | Edwin și Atkinson Hyperlegible Next, cu licența OFL; fișierele Edwin rămân nemodificate |
 | `src/router.js` | rutele, cu `name`, `meta.title` și `meta.requiresAuth` / `meta.requiresAdmin` |
@@ -57,6 +57,9 @@ lista oficială de pachete este `package-lock.json`.
 6. **Responsive:** mobil întâi, `lg:` pentru desktop; se verifică la 375 și 1280 px.
 7. **Nu adăuga dependențe** fără un motiv clar, notat în `docs/ai-log.md`.
 8. **Nu face push și nu publica** fără cererea explicită a utilizatorului.
+9. **Fără `computed` și `watch`** (nu s-au făcut la curs). O valoare calculată e o funcție apelată în template
+   (`{{ subtitle() }}`); salvarea în localStorage se face în funcția care schimbă datele (`saveJson`); reacția la o
+   alegere stă în handlerul evenimentului (`@change`, `@update:model-value`).
 
 ## Înainte să termini
 

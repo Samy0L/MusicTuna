@@ -1,8 +1,8 @@
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 
 /**
- * Metronom cu Web Audio: la fiecare bătaie, setInterval cântă un clic scurt.
- * `bpm` și `beatsPerBar` sunt ref-uri; dacă tempoul se schimbă în timp ce cântă, intervalul repornește.
+ * Metronom cu Web Audio: la fiecare bătaie se cântă un clic scurt, iar setTimeout programează bătaia următoare.
+ * `bpm` și `beatsPerBar` sunt ref-uri, citite la fiecare bătaie: un tempo nou se aude de la bătaia următoare.
  */
 export function useMetronome(bpm, beatsPerBar) {
   const running = ref(false)
@@ -12,6 +12,7 @@ export function useMetronome(bpm, beatsPerBar) {
   let context = null
   let timer = 0
   let beat = 0
+  let nextTime = 0 // momentul bătăii următoare, în ms (performance.now)
 
   // Un clic: un ton scurt care se stinge în 60 ms. Primul timp din măsură e mai înalt (1600 Hz).
   function click(accent) {
@@ -32,6 +33,9 @@ export function useMetronome(bpm, beatsPerBar) {
     currentBeat.value = beat % beatsPerBar.value
     click(currentBeat.value === 0)
     beat++
+    // Socotim de la momentul planificat, nu de acum: întârzierile mici nu se adună de la o bătaie la alta.
+    nextTime += 60000 / bpm.value
+    timer = setTimeout(tick, nextTime - performance.now())
   }
 
   function start() {
@@ -44,22 +48,16 @@ export function useMetronome(bpm, beatsPerBar) {
     if (!context) context = new AudioContext()
     context.resume()
     beat = 0
+    nextTime = performance.now()
     running.value = true
     tick()
-    timer = setInterval(tick, 60000 / bpm.value)
   }
 
   function stop() {
-    clearInterval(timer)
+    clearTimeout(timer)
     running.value = false
     currentBeat.value = -1
   }
-
-  watch(bpm, () => {
-    if (!running.value) return
-    clearInterval(timer)
-    timer = setInterval(tick, 60000 / bpm.value)
-  })
 
   onBeforeUnmount(() => {
     stop()

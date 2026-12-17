@@ -462,6 +462,40 @@ din Aprobări, metronomul la 90 BPM cu bătăi la 663–669 ms (ținta 666,7 ms)
 
 ---
 
+## 2026-12-17: Fără `computed` și `watch`
+
+**Cerere:** „Scoate watch și computed din cod deoarece nu le-am făcut la oră. Înainte să le scoți, îmi merge codul
+fără computed și watch? Dacă merge, scoate-l.”
+**Răspunsul agentului:** da. O funcție apelată în template e reactivă: Vue o apelează la fiecare redesenare și ține minte
+ce `ref`-uri citește. `watch` era folosit doar pentru salvare și pentru trei reacții la o alegere, care pot sta în
+funcțiile și handlerele care fac schimbarea.
+**Ce a făcut agentul:**
+- cele 45 de `computed` au devenit funcții (`visible()`, `song()`, `cents()`, `currentUser()`, `isAdmin()`,
+  `songs()`, `pendingSongs()`...), apelate cu `()` în template, în router și în celelalte funcții;
+- cele 6 `watch` de salvare au devenit apeluri `saveJson` în funcțiile care schimbă datele: `login`, `register`,
+  `logout`, `addSong`, `removeSong`, `review`, `toggleFavorite`, `setReadingKey`, `stepA4`, `setBpm`,
+  `changeMeter`, `changeSize`, `saveShowChords`, `changeTuning`. `usePersistentRef` a fost șters;
+- cele 3 `watch` de reacție au devenit handlere: `changeTuning` (`@change` pe acordaj, revine la Auto),
+  `changeMode` (Major/Minor alege C sau Am), `clearErrors` (golește erorile la „Intră în cont” / „Cont nou”);
+- metronomul folosește `setTimeout` care programează bătaia următoare cu tempoul curent, în loc de `setInterval` +
+  `watch(bpm)`; momentul se socotește de la bătaia planificată, deci întârzierile nu se adună;
+- regula 9 nouă în `AGENTS.md` și o regulă în skill-ul `ecran-nou`, ca un agent să nu le readucă; docs actualizate
+  (`arhitectura.md`, `prezentare.md`, `cerinte.md`).
+**Verificare (agent):** `npm run check` trece: structură, ESLint, 115 teste, build. Testele de ecran verifică acum și
+ce ajunge în localStorage (acordaj, La4, tonalitatea de citire, favorite, acorduri vizibile, mărimea textului, BPM,
+măsură, sesiune, conturi, statusul după aprobare) și un test nou pentru favorite și preferințe. Probă: fără `saveAll()`
+în `toggleFavorite`, testul pică; codul a fost pus la loc. În Chromium: căutarea filtrează lista (3 → 1), meniul arată
+„Aprobări” imediat după login, Minor alege Am și acordurile Am…E, metronomul bate la 666–669 ms la 90 BPM și la
+497–502 ms după ce glisorul trece pe 120 în timp ce cântă (bpm salvat 120). Fără erori în consolă.
+**Verificare (eu):** _(completează)_
+**Rămâne deschis:**
+- orice funcție nouă care schimbă date salvate trebuie să cheme `saveJson` (testele de ecran prind lipsa doar pentru
+  datele de mai sus);
+- la deschiderea unei cântări, `song()` e apelată de câteva ori la fiecare redesenare; de urmărit doar dacă biblioteca
+  ajunge la sute de cântări.
+
+---
+
 ## Șablon pentru intrările următoare
 
 ```markdown

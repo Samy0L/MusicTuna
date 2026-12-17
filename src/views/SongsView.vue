@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import ChipGroup from '../components/ChipGroup.vue'
@@ -13,25 +13,30 @@ import { filterSongs, songBadge, songCountLabel, songFilters } from '../lib/song
 
 const router = useRouter()
 const { currentUser } = useAuth()
-// `songs` conține deja doar ce poate vedea utilizatorul curent (publicate + ale lui).
+// `songs()` întoarce doar ce poate vedea utilizatorul curent (publicate + ale lui).
 const { songs, favorites, isFavorite, toggleFavorite } = useSongs()
 
 const query = ref('')
 const filter = ref('toate')
 // „Ale mele” apare doar cu un cont conectat.
-const filters = computed(() => songFilters(Boolean(currentUser.value)))
+function filters() {
+  return songFilters(currentUser() !== null)
+}
 
-// Lista afișată se recalculează automat când se schimbă căutarea, filtrul, favoritele sau contul.
-const visible = computed(() =>
-  filterSongs(songs.value, {
+// Lista afișată. Vue apelează funcția la fiecare redesenare și ține minte ce ref-uri citește (query, filter,
+// favorite, contul): când se schimbă unul dintre ele, ecranul se redesenează și lista se recalculează.
+function visible() {
+  return filterSongs(songs(), {
     query: query.value,
     filter: filter.value,
     favorites: favorites.value,
-    user: currentUser.value,
-  }),
-)
+    user: currentUser(),
+  })
+}
 
-const subtitle = computed(() => `${songCountLabel(songs.value.length)}, ${favorites.value.length} la favorite`)
+function subtitle() {
+  return `${songCountLabel(songs().length)}, ${favorites.value.length} la favorite`
+}
 
 function openSong(id) {
   router.push({ name: 'cantare', params: { id } })
@@ -46,7 +51,7 @@ function resetFilters() {
 <template>
   <PageHeader
     title="Cântări"
-    :subtitle="subtitle"
+    :subtitle="subtitle()"
   >
     <template #actions>
       <RouterLink
@@ -72,7 +77,7 @@ function resetFilters() {
     />
     <ChipGroup
       v-model="filter"
-      :options="filters"
+      :options="filters()"
       label="Filtrează cântările"
     />
   </div>
@@ -81,17 +86,17 @@ function resetFilters() {
     class="sr-only"
     aria-live="polite"
   >
-    {{ visible.length }} rezultate
+    {{ visible().length }} rezultate
   </p>
 
-  <ul v-if="visible.length">
+  <ul v-if="visible().length">
     <li
-      v-for="song in visible"
+      v-for="song in visible()"
       :key="song.id"
     >
       <SongCard
         :song="song"
-        :badge="songBadge(song, currentUser)"
+        :badge="songBadge(song, currentUser())"
         :favorite="isFavorite(song.id)"
         @open="openSong"
         @toggle-favorite="toggleFavorite"

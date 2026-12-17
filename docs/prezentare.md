@@ -94,8 +94,9 @@ fișierul și explică cu cuvintele tale: se punctează doar ce poți explica.
    în stânga.
 4. **Reactivitate (1,5 p).** Pe ecranul Cântări, scrii în căutare și lista se schimbă singură.
    - `v-model="query"` pe `SearchInput` leagă câmpul de variabilă.
-   - `visible` e un `computed`: se recalculează din căutare, filtru și favorite.
-   - `v-for="song in visible"` desenează rândurile; `v-if`/`v-else` arată „Nicio cântare găsită” când lista e goală.
+   - `visible()` e o funcție care filtrează cântările după căutare, filtru și favorite. Vue o apelează la fiecare
+     redesenare, deci lista se schimbă singură când scrii.
+   - `v-for="song in visible()"` desenează rândurile; `v-if`/`v-else` arată „Nicio cântare găsită” când lista e goală.
    - Evenimente: `@click` pe butoane, `@submit.prevent="save"` pe formularul de cântare nouă.
 5. **Componente (2 p).** Deschide `SongCard.vue`: primește `song` și `favorite` (props) și anunță părintele cu `open` și
    `toggle-favorite` (emits). Nu schimbă singură favoritele, pentru că datele sunt ale părintelui. Proiectul are 14
@@ -117,7 +118,9 @@ fișierul și explică cu cuvintele tale: se punctează doar ce poți explica.
 ## Termenii pe care trebuie să-i poți explica
 
 - **`ref`**: o valoare pe care o schimbi tu (ex. `query`); când se schimbă, ecranul se actualizează.
-- **`computed`**: o valoare calculată din alte valori reactive, recalculată automat (ex. `visible`).
+- **Funcție în template** (ex. `visible()`): Vue o apelează când desenează ecranul și ține minte ce `ref`-uri a citit.
+  Când unul se schimbă, ecranul se redesenează și funcția dă rezultatul nou. De aceea proiectul nu are nevoie de
+  `computed` și `watch`.
 - **Props și emits**: datele coboară de la părinte la copil prin props; copilul anunță părintele prin emits. Copilul nu
   modifică un prop.
 - **`v-model` pe o componentă proprie**: componenta primește `modelValue` și emite `update:modelValue`.
@@ -136,8 +139,8 @@ fișierul și explică cu cuvintele tale: se punctează doar ce poți explica.
   nevoie de un server.
 - **Ce parte din cod trece de nivelul cursului?** Detecția notei (algoritmul YIN din `src/lib/pitch.js`), transpunerea
   care păstrează scrierea acordurilor (`src/lib/theory.js`) și accesul la microfon și sunet (Web Audio, în
-  `useTuner` și `useMetronome`). Ecranele și componentele folosesc construcțiile Vue de bază: `ref`, `computed`,
-  `watch`, `v-model`, `v-if`, `v-for`, props și emits, plus Vue Router.
+  `useTuner` și `useMetronome`). Ecranele și componentele folosesc doar `ref`, funcții, `v-model`, `v-if`, `v-for`,
+  evenimente, props și emits, plus Vue Router; nu folosesc `computed` și `watch`.
 - **Ce verifică `npm run check`?** Că fiecare rută are machetă și că există componentele și documentația cerute, apoi
   ESLint, cele 114 teste Vitest și build-ul.
 - **De unde vin culorile și fonturile?** Culorile sunt definite o singură dată, în `src/style.css`. Fonturile sunt

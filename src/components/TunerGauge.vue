@@ -1,6 +1,4 @@
 <script setup>
-import { computed } from 'vue'
-
 // Cadran în stilul unui VU-metru: scală de la -50 la +50 de cenți, acul fixat pe un ax sub scală.
 // Pe capacul axului stau trei leduri: prea jos, acordat, prea sus. Fără citire, acul nu apare și ledurile sunt stinse.
 const props = defineProps({
@@ -44,12 +42,18 @@ const labels = [-50, -25, 0, 25, 50].map((cents) => ({
   at: point(cents, BASE + 29),
 }))
 
-const rotation = computed(() => (Math.max(-50, Math.min(50, props.cents ?? 0)) / 50) * SWEEP)
-const state = computed(() => {
+// Unghiul acului, în grade; abaterile peste ±50 de cenți rămân la capătul scalei.
+function rotation() {
+  const cents = Math.max(-50, Math.min(50, props.cents ?? 0))
+  return (cents / 50) * SWEEP
+}
+
+// Ce led e aprins: null (nicio citire), 'tuned', 'flat' (prea jos) sau 'sharp' (prea sus).
+function state() {
   if (props.cents === null) return null
   if (props.inTune) return 'tuned'
   return props.cents < 0 ? 'flat' : 'sharp'
-})
+}
 const LED_OFF = 'var(--color-line-strong)'
 </script>
 
@@ -66,7 +70,7 @@ const LED_OFF = 'var(--color-line-strong)'
       stroke="var(--color-tuned)"
       stroke-width="4"
       fill="none"
-      :opacity="state === 'tuned' ? 1 : 0.4"
+      :opacity="state() === 'tuned' ? 1 : 0.4"
     />
     <path
       :d="arc(-50, 50, BASE)"
@@ -100,14 +104,14 @@ const LED_OFF = 'var(--color-line-strong)'
     <g
       v-if="cents !== null"
       class="transition-transform duration-100 ease-out motion-reduce:transition-none"
-      :style="{ transform: `rotate(${rotation}deg)`, transformOrigin: `${PIVOT.x}px ${PIVOT.y}px` }"
+      :style="{ transform: `rotate(${rotation()}deg)`, transformOrigin: `${PIVOT.x}px ${PIVOT.y}px` }"
     >
       <line
         :x1="PIVOT.x"
         :y1="PIVOT.y - CAP"
         :x2="PIVOT.x"
         :y2="PIVOT.y - BASE - 14"
-        :stroke="state === 'tuned' ? 'var(--color-tuned)' : 'var(--color-accent)'"
+        :stroke="state() === 'tuned' ? 'var(--color-tuned)' : 'var(--color-accent)'"
         stroke-width="2.5"
         stroke-linecap="round"
       />
@@ -123,8 +127,8 @@ const LED_OFF = 'var(--color-line-strong)'
     />
     <path
       d="M 177 152 L 167 158 L 177 164 Z"
-      :fill="state === 'flat' ? 'var(--color-accent)' : 'none'"
-      :stroke="state === 'flat' ? 'var(--color-accent)' : LED_OFF"
+      :fill="state() === 'flat' ? 'var(--color-accent)' : 'none'"
+      :stroke="state() === 'flat' ? 'var(--color-accent)' : LED_OFF"
       stroke-width="1.5"
       stroke-linejoin="round"
     />
@@ -132,14 +136,14 @@ const LED_OFF = 'var(--color-line-strong)'
       cx="200"
       cy="158"
       r="5.5"
-      :fill="state === 'tuned' ? 'var(--color-tuned)' : 'none'"
-      :stroke="state === 'tuned' ? 'var(--color-tuned)' : LED_OFF"
+      :fill="state() === 'tuned' ? 'var(--color-tuned)' : 'none'"
+      :stroke="state() === 'tuned' ? 'var(--color-tuned)' : LED_OFF"
       stroke-width="1.5"
     />
     <path
       d="M 223 152 L 233 158 L 223 164 Z"
-      :fill="state === 'sharp' ? 'var(--color-accent)' : 'none'"
-      :stroke="state === 'sharp' ? 'var(--color-accent)' : LED_OFF"
+      :fill="state() === 'sharp' ? 'var(--color-accent)' : 'none'"
+      :stroke="state() === 'sharp' ? 'var(--color-accent)' : LED_OFF"
       stroke-width="1.5"
       stroke-linejoin="round"
     />
