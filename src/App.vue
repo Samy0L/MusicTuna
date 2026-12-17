@@ -9,17 +9,17 @@ const navItems = [
 </script>
 
 <template>
-  <div class="min-h-dvh lg:flex">
+  <div class="min-h-dvh md:flex">
     <a
       href="#continut"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-bg"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40 focus:rounded-[var(--radius-control)] focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-bg"
     >Sari la conținut</a>
     <AppNav :items="navItems" />
     <main
       id="continut"
-      class="min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12"
+      class="min-w-0 flex-1 px-4 pt-5 pb-24 sm:px-6 md:pt-6 md:pb-10 lg:px-10 lg:pt-8"
     >
-      <div class="mx-auto max-w-6xl">
+      <div class="mx-auto max-w-[1080px]">
         <RouterView />
       </div>
     </main>

@@ -15,34 +15,49 @@ const isActive = (to) => route.path === to || route.path.startsWith(`${to}/`)
 </script>
 
 <template>
+  <!-- O singură navigare, în trei forme: bară jos pe telefon, șină de iconițe pe tabletă (md), bară laterală pe desktop (lg). -->
   <nav
     aria-label="Navigare principală"
-    class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 backdrop-blur lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:border-t-0 lg:border-r lg:bg-surface"
+    class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:flex md:h-dvh md:w-[76px] md:shrink-0 md:flex-col md:border-t-0 md:border-r md:bg-bg md:pb-0 lg:w-56"
   >
     <RouterLink
       to="/acordor"
-      class="hidden items-center gap-3 px-6 pt-8 pb-10 lg:flex"
+      class="hidden h-16 items-center gap-2.5 md:flex md:justify-center lg:justify-start lg:px-5"
+      aria-label="MusicTuna"
     >
       <img
         :src="logo"
         alt=""
-        class="size-9"
+        class="size-7"
       >
-      <span class="text-xl font-bold tracking-tight">Music<span class="text-accent">Tuna</span></span>
+      <span class="hidden font-serif text-xl font-bold lg:inline">MusicTuna</span>
     </RouterLink>
-    <ul class="mx-auto flex max-w-md justify-around px-2 pb-[env(safe-area-inset-bottom)] lg:mx-0 lg:max-w-none lg:flex-col lg:gap-1 lg:px-3">
+    <ul class="grid grid-cols-3 md:flex md:flex-col md:gap-1 md:px-2 md:pt-3 lg:px-3">
       <li
         v-for="item in items"
         :key="item.to"
-        class="flex-1 lg:flex-none"
       >
         <RouterLink
           :to="item.to"
           :aria-current="isActive(item.to) ? 'page' : undefined"
-          class="flex flex-col items-center gap-1 rounded-2xl px-3 py-2.5 text-xs font-medium transition-colors lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-base"
-          :class="isActive(item.to) ? 'text-accent lg:bg-accent/15' : 'text-muted hover:text-ink lg:hover:bg-elevated'"
+          class="relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors md:rounded-[var(--radius-control)] lg:h-10 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm"
+          :class="isActive(item.to) ? 'text-ink md:bg-elevated' : 'text-muted hover:text-ink md:hover:bg-elevated/60'"
         >
-          <AppIcon :name="item.icon" />
+          <!-- Pe telefon, fila activă are o linie aurie deasupra; pe ecrane mari, fundalul o marchează. -->
+          <span
+            v-if="isActive(item.to)"
+            class="absolute inset-x-6 top-0 h-0.5 bg-accent md:hidden"
+            aria-hidden="true"
+          />
+          <span
+            class="relative"
+            :class="isActive(item.to) ? 'text-accent' : ''"
+          >
+            <AppIcon
+              :name="item.icon"
+              :size="20"
+            />
+          </span>
           <span>{{ item.label }}</span>
         </RouterLink>
       </li>

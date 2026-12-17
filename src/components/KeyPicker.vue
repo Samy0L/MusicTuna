@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { isMinorKey, keyLabel, keysForMode, semitonesBetween, shiftKey } from '../lib/theory.js'
 import AppIcon from './AppIcon.vue'
 
-// Alegerea tonalității: meniu cu cele 12 tonalități ale modului + butoane ±1 semiton.
+// Alegerea tonalității: −1 semiton, meniul cu cele 12 tonalități ale modului, +1 semiton.
 const props = defineProps({
   modelValue: { type: String, required: true }, // ex. 'D' sau 'Bm'
   originalKey: { type: String, default: '' }, // dacă e dat, afișăm distanța față de original
@@ -20,41 +20,49 @@ function step(semitones) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
-    <button
-      type="button"
-      class="grid size-11 place-items-center rounded-full border border-line text-muted hover:text-ink"
-      aria-label="Coboară un semiton"
-      @click="step(-1)"
-    >
-      <AppIcon name="minus" />
-    </button>
-    <label class="flex items-center gap-2">
-      <span class="sr-only">{{ label }}</span>
-      <select
-        :value="modelValue"
-        class="h-11 rounded-full border border-line bg-surface px-4 font-mono font-semibold text-ink focus:border-accent focus:outline-none"
-        @change="emit('update:modelValue', $event.target.value)"
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div class="flex h-11 items-center rounded-[var(--radius-control)] border border-line-strong">
+      <button
+        type="button"
+        class="grid h-full w-10 place-items-center text-muted hover:text-ink"
+        aria-label="Coboară un semiton"
+        @click="step(-1)"
       >
-        <option
-          v-for="key in keys"
-          :key="key"
-          :value="key"
+        <AppIcon
+          name="minus"
+          :size="16"
+        />
+      </button>
+      <label class="h-full border-x border-line">
+        <span class="sr-only">{{ label }}</span>
+        <select
+          :value="modelValue"
+          class="h-full w-16 appearance-none bg-transparent text-center text-[15px] font-bold text-accent focus:outline-none"
+          @change="emit('update:modelValue', $event.target.value)"
         >
-          {{ key }}
-        </option>
-      </select>
-    </label>
-    <button
-      type="button"
-      class="grid size-11 place-items-center rounded-full border border-line text-muted hover:text-ink"
-      aria-label="Urcă un semiton"
-      @click="step(1)"
-    >
-      <AppIcon name="plus" />
-    </button>
+          <option
+            v-for="key in keys"
+            :key="key"
+            :value="key"
+          >
+            {{ key }}
+          </option>
+        </select>
+      </label>
+      <button
+        type="button"
+        class="grid h-full w-10 place-items-center text-muted hover:text-ink"
+        aria-label="Urcă un semiton"
+        @click="step(1)"
+      >
+        <AppIcon
+          name="plus"
+          :size="16"
+        />
+      </button>
+    </div>
     <span class="text-sm text-muted">
-      {{ keyLabel(modelValue) }}<template v-if="originalKey && offset !== 0"> · {{ offset > 0 ? '+' : '' }}{{ offset }} semitonuri</template>
+      {{ keyLabel(modelValue) }}<template v-if="originalKey && offset !== 0"> ({{ offset > 0 ? '+' : '' }}{{ offset }} semitonuri)</template>
     </span>
   </div>
 </template>

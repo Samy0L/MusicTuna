@@ -80,7 +80,7 @@ describe('Cântări', () => {
 
   it('transpune o cântare cu ±1 semiton fără să modifice originalul', async () => {
     const { wrapper } = await renderAt('/cantari/demo-lumina')
-    const chords = () => wrapper.findAll('article .font-mono').map((node) => node.text())
+    const chords = () => wrapper.findAll('article .chord').map((node) => node.text())
     expect(chords().slice(0, 4)).toEqual(['C', 'G', 'Am', 'F'])
     await wrapper.find('[aria-label="Urcă un semiton"]').trigger('click')
     await wrapper.find('[aria-label="Urcă un semiton"]').trigger('click')

@@ -1,18 +1,19 @@
 <script setup>
 // Afișează versurile cu fiecare acord deasupra silabei lui.
 // `lines` vine din parseChart(): [[{ chord, lyric }, ...], ...]
+// Versurile sunt în Edwin (serif), acordurile în Atkinson îngroșat, în accent, ca să se deosebească dintr-o privire.
 defineProps({
   lines: { type: Array, required: true },
   showChords: { type: Boolean, default: true },
   size: { type: String, default: 'md', validator: (value) => ['sm', 'md', 'lg'].includes(value) },
 })
 
-const SIZES = { sm: 'text-base', md: 'text-lg', lg: 'text-2xl' }
+const SIZES = { sm: 'text-[1.0625rem]', md: 'text-[1.25rem]', lg: 'text-[1.625rem]' }
 </script>
 
 <template>
   <div
-    class="space-y-3 leading-snug"
+    class="space-y-2.5 font-serif leading-normal"
     :class="SIZES[size]"
   >
     <template
@@ -21,7 +22,7 @@ const SIZES = { sm: 'text-base', md: 'text-lg', lg: 'text-2xl' }
     >
       <p
         v-if="segments.length === 0"
-        class="h-4"
+        class="h-3"
         aria-hidden="true"
       />
       <p
@@ -35,7 +36,7 @@ const SIZES = { sm: 'text-base', md: 'text-lg', lg: 'text-2xl' }
         >
           <span
             v-if="showChords"
-            class="min-h-[1.3em] pr-2 font-mono text-[0.85em] font-semibold text-accent"
+            class="chord min-h-[1.25em] pr-2 text-[0.78em] leading-tight"
           >{{ segment.chord ?? '' }}</span>
           <span class="whitespace-pre-wrap">{{ segment.lyric || ' ' }}</span>
         </span>

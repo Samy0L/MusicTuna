@@ -1,4 +1,5 @@
 <script setup>
+// Starea goală: ce s-a întâmplat și, dacă există, singura acțiune care rezolvă situația.
 defineProps({
   title: { type: String, required: true },
   message: { type: String, default: '' },
@@ -8,20 +9,20 @@ const emit = defineEmits(['action'])
 </script>
 
 <template>
-  <div class="rounded-2xl border border-dashed border-line px-6 py-12 text-center">
-    <p class="text-lg font-semibold">
+  <div class="flex flex-col items-center px-6 py-14 text-center">
+    <p class="text-base font-semibold">
       {{ title }}
     </p>
     <p
       v-if="message"
-      class="mx-auto mt-2 max-w-sm text-sm text-muted"
+      class="mt-1 max-w-sm text-sm text-muted"
     >
       {{ message }}
     </p>
     <button
       v-if="actionLabel"
       type="button"
-      class="mt-6 h-11 rounded-full border border-accent px-5 text-sm font-semibold text-accent hover:bg-accent/15"
+      class="btn-secondary mt-5"
       @click="emit('action')"
     >
       {{ actionLabel }}

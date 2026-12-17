@@ -120,14 +120,14 @@ describe('ChordSheet', () => {
 
   it('pune acordurile deasupra versurilor', () => {
     const wrapper = mount(ChordSheet, { props: { lines } })
-    const chords = wrapper.findAll('.font-mono').map((node) => node.text())
+    const chords = wrapper.findAll('.chord').map((node) => node.text())
     expect(chords).toEqual(['C', 'G', 'Am'])
     expect(wrapper.text()).toContain('Vine ziua')
   })
 
   it('ascunde acordurile când showChords e false', () => {
     const wrapper = mount(ChordSheet, { props: { lines, showChords: false } })
-    expect(wrapper.findAll('.font-mono')).toHaveLength(0)
+    expect(wrapper.findAll('.chord')).toHaveLength(0)
   })
 })
 
