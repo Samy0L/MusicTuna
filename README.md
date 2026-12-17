@@ -86,7 +86,7 @@ Activare, o singură dată: **Settings → Pages → Source: GitHub Actions**. N
 - [`docs/machete/`](docs/machete/): machete Excalidraw pentru toate ecranele (375 și 1280 px)
 - [`docs/cerinte.md`](docs/cerinte.md): criteriile Status 1 și unde se vede fiecare
 - [`docs/ai-log.md`](docs/ai-log.md): jurnalul lucrului cu AI
-- [`docs/prezentare.md`](docs/prezentare.md): planul prezentării de 10 minute
+- [`docs/prezentare.md`](docs/prezentare.md): ghidul pentru prezentare (ce e în proiect, unde găsești machetele, ce spui)
 - [`.claude/skills/ecran-nou/SKILL.md`](.claude/skills/ecran-nou/SKILL.md): skill-ul pentru adăugarea unui ecran
 
 ## Limitări

@@ -16,7 +16,7 @@ Statusul de mai jos reflectă repo-ul la data de 17 decembrie 2026. „Verificat
 
 | Cerință | Exemplu în cod |
 |---|---|
-| `v-model` | `SongsView.vue`: `<SearchInput v-model="query">` și `<ChipGroup v-model="filter">`; `TunerView.vue`: `<select v-model="tuningId">`, `<input v-model.number="a4" type="range">`; `SongNewView.vue`: titlu, textarea, tonalitate |
+| `v-model` | `SongsView.vue`: `<SearchInput v-model="query">` și `<ChipGroup v-model="filter">`; `TunerView.vue`: `<select v-model="tuningId">`; `MetronomeView.vue`: `<input v-model.number="bpm" type="range">`; `SongNewView.vue`: titlu, textarea, tonalitate |
 | `v-model` în formularul de login | `LoginView.vue`: email, parolă, nume (`input`) și modul „Intră în cont” / „Cont nou” (`ChipGroup`) |
 | `v-model` pe componentă proprie | `SearchInput`, `ChipGroup`, `KeyPicker`: prop `modelValue` + `emit('update:modelValue', …)` |
 | `v-for` dintr-un `ref` | `ToolsView.vue`: `v-for="tool in tools"`, unde `tools = ref([...])`; `SongsView.vue`: `v-for="song in visible"` (computed din ref-urile `query`, `filter`, `songs`) |

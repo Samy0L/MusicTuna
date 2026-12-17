@@ -382,6 +382,22 @@ etape ale redesignului.
 
 ---
 
+## 2026-12-17: Ghid simplu pentru prezentare
+
+**Cerere:** o documentație cât mai simplă, ca să înțeleg ce e în proiect și ce spun la prezentare, inclusiv unde găsesc
+machetele Excalidraw; fără lucruri care nu sunt necesare.
+**Ce a făcut agentul:** a rescris `docs/prezentare.md` ca ghid: ce face aplicația, unde e fiecare lucru, cum se deschid
+machetele, cum pornește aplicația, cele 8 ecrane, planul de 10 minute legat de barem, termenii de explicat, întrebări
+probabile, ce să nu afirm și o listă de făcut înainte. Planul vechi era depășit (nu avea conturile). În `cerinte.md`,
+exemplul de `v-model` pe glisorul La4 (înlocuit de butoanele −/+) a devenit cel de pe glisorul de BPM din metronom.
+**Verificare (agent):** fiecare nume de fișier, rută, funcție și număr din ghid a fost căutat în cod (rutele din
+`src/router.js`, cele 9 componente cu emits, `v-model`-urile, `estimatePitch`, `transposeChord`, etapele din
+`bin/check`, cadrele machetelor). `npm run check` trece.
+**Verificare (eu):** _(completează)_
+**Rămâne deschis:** machetele trebuie deschise în excalidraw.com înainte de prezentare.
+
+---
+
 ## Șablon pentru intrările următoare
 
 ```markdown

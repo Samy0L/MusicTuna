@@ -1,39 +1,154 @@
-# Prezentarea orală (10 minute): plan
+# Ghid pentru prezentare
 
-Regula cursului: ce nu poți explica nu se punctează. Pentru fiecare bloc, deschide fișierul și explică cu cuvintele tale.
+Ce e în proiect, unde găsești fiecare lucru și ce spui la prezentare. Detaliile tehnice stau în
+[`arhitectura.md`](arhitectura.md), iar punctajul și dovezile în [`cerinte.md`](cerinte.md).
 
-| Minut | Ce arăți | Ce explici | Fișiere |
+## Ce este MusicTuna
+
+O aplicație web pentru chitariști, făcută cu **Vue 3**, **Vue Router** și **Tailwind CSS 4**. Are trei părți:
+
+- **Acordorul** ascultă chitara prin microfon și arată nota, frecvența (Hz) și cât de departe ești de coarda corectă
+  (în cenți).
+- **Cântările**: o bibliotecă cu acordurile deasupra versurilor. Poți căuta, pune la favorite și transpune.
+- **Instrumente**: metronomul funcționează; uneltele neterminate sunt marcate „În lucru”.
+
+Contul e opțional. Fără cont folosești tot, mai puțin adăugarea de cântări. Cântarea unui utilizator așteaptă aprobarea
+adminului (`admin@gmail.com`, parola `1234`), care o aprobă în ecranul Aprobări.
+
+Nu există server: aplicația rulează în browser, iar datele stau în `localStorage` (memoria browserului).
+
+## Unde găsești fiecare lucru
+
+| Ce | Unde |
+|---|---|
+| Aplicația online | <https://samy0l.github.io/MusicTuna/> |
+| Machetele Excalidraw | `docs/machete/`, câte un fișier `.excalidraw` pentru fiecare ecran |
+| Capturile de ecran (375 și 1280 px) | `docs/capturi/` |
+| Ecranele, câte unul pentru fiecare rută | `src/views/` |
+| Componentele refolosibile | `src/components/` |
+| Logica: acordor, acorduri, cântări, conturi | `src/lib/` |
+| Starea comună a ecranelor | `src/composables/` |
+| Rutele | `src/router.js` |
+| Testele | `tests/` |
+| Docker | `Dockerfile`, `compose.yaml`, `nginx.conf` |
+| Publicarea pe GitHub Pages | `.github/workflows/deploy-pages.yml` |
+| Regulile pentru agentul AI | `AGENTS.md`, skill-ul `.claude/skills/ecran-nou/SKILL.md`, scriptul `bin/check` |
+| Jurnalul lucrului cu AI | `docs/ai-log.md` |
+
+### Machetele
+
+În `docs/machete/` sunt 8 machete, câte una pentru fiecare ecran: `acordor`, `cantari`, `cantare`, `cantare-noua`,
+`instrumente`, `metronom`, `autentificare` și `admin`. Fiecare are un cadru „mobil 375 px” și unul „desktop 1280 px”,
+plus note care spun ce componentă stă în fiecare zonă. Autentificarea are și un al treilea cadru, pentru starea
+„conectat”.
+
+Cum le deschizi:
+
+- În browser: pe <https://excalidraw.com>, meniul din stânga sus → **Open**, apoi alegi fișierul `.excalidraw`. Merge și
+  dacă tragi fișierul peste pagină.
+- În VS Code, cu extensia „Excalidraw”.
+- Lângă fiecare `.excalidraw` e un `.svg` cu același nume: o imagine pe care o vezi direct pe GitHub sau în VS Code.
+
+Machetele au fost generate de un script, iar versiunea actuală n-a fost încă încărcată în excalidraw.com. Deschide-le
+o dată înainte de prezentare.
+
+## Cum pornești aplicația
+
+```bash
+npm install        # o singură dată
+npm run dev        # aplicația, la http://localhost:5173
+npm run check      # verifică tot: structura, ESLint, testele și build-ul
+```
+
+Cu Docker, `docker compose up -d --build` pornește două containere:
+
+- `web` arată aplicația gata construită, la <http://localhost:8080>;
+- în `app` intri cu `docker compose exec app sh`, apoi rulezi `yarn` (o dată) și `yarn dev` (<http://localhost:5173>).
+
+## Cele 8 ecrane
+
+| Ecran | Adresa | Fișier | Ce face |
 |---|---|---|---|
-| 0–1 | Aplicația pe GitHub Pages, pe telefon sau la 375 px în DevTools | Ce face MusicTuna: acordor, cântări cu transpunere, metronom | README |
-| 1–2 | Macheta Excalidraw pentru Cântări, apoi ecranul real | Cadrele de 375 și 1280 px; notele care leagă zonele de componente | `docs/machete/cantari.excalidraw` |
-| 2–3 | Navigarea între ecrane, adresa din bară, butonul Back | Fiecare ecran are ruta lui; `/cantari/:id` cu `props: true`; încărcarea la cerere; pagina 404 | `src/router.js` |
-| 3–5 | Căutare, filtre, favorite | `v-model` pe `SearchInput` (`modelValue` + `update:modelValue`); `computed` pentru lista filtrată; `v-for` cu `:key`; `v-if`/`v-else` cu `EmptyState` | `SongsView.vue`, `SearchInput.vue`, `SongCard.vue` |
-| 5–6 | `SongCard`: inima și deschiderea | Props în jos (`song`, `favorite`), emits în sus (`open`, `toggle-favorite`); de ce componenta nu modifică singură favoritele | `SongCard.vue`, `useSongs.js` |
-| 6–7 | Transpunerea ±1 semiton | `KeyPicker` emite tonalitatea nouă; `transposeChord` păstrează treapta (Bb → C, nu A#); originalul rămâne neschimbat | `KeyPicker.vue`, `lib/theory.js` |
-| 7–8 | Acordorul: Start, permisiunea, coardele | `getUserMedia` → `AnalyserNode` → YIN → `PitchTracker`; fără citiri inventate; eliberarea microfonului | `useTuner.js`, `lib/pitch.js` |
-| 8–9 | Terminal: `npm run check`; Docker | Cele 4 etape din `bin/check`; cele două servicii din `compose.yaml` (`app` pentru dezvoltare cu `yarn dev`, `web` cu nginx); Dockerfile în două etape; workflow-ul Pages | `bin/check`, `compose.yaml`, `Dockerfile`, `.github/workflows/` |
-| 9–10 | `AGENTS.md`, skill-ul, `ai-log.md`, Toggl | Cum ai lucrat cu agentul; ce ai verificat tu; unde a greșit agentul și cum ai corectat | `AGENTS.md`, `.claude/skills/ecran-nou/SKILL.md`, `docs/ai-log.md` |
+| Acordor | `/acordor` | `TunerView.vue` | pornește microfonul; nota, Hz, cenți; coarda aleasă automat sau de tine; acordaje (Standard, Drop D…); calibrarea La4 |
+| Cântări | `/cantari` | `SongsView.vue` | lista, căutarea fără diacritice, filtrele Toate, Favorite, Ale mele, Demo |
+| Cântare | `/cantari/:id` | `SongView.vue` | acordurile deasupra versurilor, transpunerea, mărimea textului |
+| Cântare nouă | `/cantari/nou` | `SongNewView.vue` | formular cu verificarea acordurilor și previzualizare; cere cont |
+| Instrumente | `/instrumente` | `ToolsView.vue` | lista uneltelor |
+| Metronom | `/metronom` | `MetronomeView.vue` | 40–220 BPM, măsura, tap tempo |
+| Autentificare | `/autentificare` | `LoginView.vue` | intrare în cont, cont nou, profil |
+| Aprobări | `/admin` | `AdminView.vue` | doar pentru admin: aprobă sau respinge cântările trimise |
 
-## Întrebări probabile și ce să știi
+Orice altă adresă duce la pagina 404 (`NotFoundView.vue`).
 
-- **Diferența dintre `ref` și `computed`?** `ref` ține o valoare pe care o schimbi tu. `computed` se recalculează
-  singur din alte valori reactive (ex. `visible` din `query` + `filter` + `songs`).
-- **Cum funcționează `v-model` pe o componentă proprie?** Componenta primește prop-ul `modelValue` și emite
-  `update:modelValue`. `v-model="query"` e prescurtarea pentru `:model-value="query" @update:model-value="query = $event"`.
-- **De ce nu modifici prop-ul direct?** Datele aparțin părintelui. Copilul doar anunță. Așa știi mereu cine schimbă starea.
-- **De ce `:key` în `v-for`?** Ca Vue să recunoască fiecare element când lista se schimbă și să nu refolosească
-  greșit elementele din DOM.
-- **Cum merge ruta `/cantari/nou` pe Pages, dacă e un site static?** Workflow-ul copiază `index.html` în `404.html`,
-  iar Vue Router citește adresa în browser. În Docker, același rol îl are `try_files` din `nginx.conf`.
-- **Cum ai testat acordorul fără chitară?** Cu sinusoide generate în test (`tests/pitch.test.js`). Spune clar că
-  testele nu înlocuiesc o probă cu instrumentul real.
-- **Cât de sigure sunt conturile?** Deloc, ca securitate reală: totul stă în localStorage, fără server. Parolele sunt
-  salvate ca hash PBKDF2 cu sare, nu în clar, dar cine are acces la browser poate modifica sesiunea. Conturile arată
-  rolurile și fluxul de aprobare; pentru conturi reale e nevoie de un backend care verifică parola și rolul.
-- **Cum oprești un vizitator să intre pe `/admin`?** Cu `meta.requiresAdmin` pe rută și `router.beforeEach`, care îl
-  trimite la `/autentificare?inapoi=/admin`. `useSongs` refuză oricum aprobarea dacă utilizatorul nu e admin.
-- **Ce face `min-w-0`?** Elementele dintr-o grilă nu se micșorează implicit sub lățimea conținutului; `min-w-0` le
-  permite, deci pagina nu iese din ecranul de 375 px.
-- **De unde vin culorile și fonturile?** Din `@theme` în `src/style.css`: Tailwind face din fiecare token o clasă
-  (`--color-accent` → `text-accent`, `bg-accent`). Fonturile sunt fișiere din `src/assets/fonts/`, cu licența OFL,
-  deci aplicația nu cere nimic de la Google Fonts.
+## Ce arăți și ce spui (10 minute)
+
+Cam un minut pentru fiecare pas. Punctele din paranteză sunt cele din baremul cursului. La fiecare pas deschide
+fișierul și explică cu cuvintele tale: se punctează doar ce poți explica.
+
+1. **Aplicația.** Deschide adresa de pe Pages, pe telefon sau în DevTools la 375 px. Spune în două propoziții ce face.
+2. **Machetele (1 p).** Deschide `docs/machete/cantari.excalidraw`, apoi ecranul real. Arată cele două cadre și notele
+   cu componentele.
+3. **Ecranele și rutele (2 p).** Treci prin meniu și arată că adresa se schimbă. În `src/router.js`, fiecare ecran are
+   ruta lui. `/cantari/:id` primește id-ul ca prop (`props: true`). Ecranele se încarcă la cerere, adică fiecare e un
+   fișier separat, descărcat când intri pe el. Micșorează fereastra: pe telefon meniul stă jos, pe desktop în stânga.
+4. **Reactivitate (1,5 p).** Pe ecranul Cântări, scrii în căutare și lista se schimbă singură.
+   - `v-model="query"` pe `SearchInput` leagă câmpul de variabilă.
+   - `visible` e un `computed`: se recalculează din căutare, filtru și favorite.
+   - `v-for="song in visible"` desenează rândurile; `v-if`/`v-else` arată „Nicio cântare găsită” când lista e goală.
+   - Evenimente: `@click` pe butoane, `@submit.prevent="save"` pe formularul de cântare nouă.
+5. **Componente (2 p).** Deschide `SongCard.vue`: primește `song` și `favorite` (props) și anunță părintele cu `open` și
+   `toggle-favorite` (emits). Nu schimbă singură favoritele, pentru că datele sunt ale părintelui. Proiectul are 14
+   componente, 9 cu emits; `SearchInput`, `ChipGroup` și `KeyPicker` merg cu `v-model`.
+6. **Transpunerea.** Pe o cântare, apasă + de două ori. Originalul nu se schimbă; tonalitatea de citire se salvează
+   separat. Acordurile rămân scrise corect (Bb, nu A#), pentru că `transposeChord` din `src/lib/theory.js` păstrează
+   treapta din gamă.
+7. **Acordorul.** Pornește microfonul. Drumul sunetului: microfon (`getUserMedia`) → analizorul Web Audio → algoritmul
+   YIN (`estimatePitch` din `src/lib/pitch.js`) → frecvența → nota cea mai apropiată și abaterea în cenți. Fără sunet,
+   valorile rămân „–”: aplicația nu inventează citiri.
+8. **Conturile.** Intră ca admin și arată Aprobări. Rutele au `meta.requiresAuth` sau `meta.requiresAdmin`, iar
+   `router.beforeEach` trimite la autentificare pe cine nu are voie.
+9. **Docker și Pages (1 p).** Rulează `npm run check` și arată cele 4 etape. Arată `compose.yaml` (cele două servicii)
+   și workflow-ul care publică pe Pages la fiecare push pe `main`.
+10. **Lucrul cu AI-ul (1 p + 1,5 p).** `AGENTS.md` (regulile pentru agent), skill-ul `ecran-nou` și `bin/check`; apoi
+    `docs/ai-log.md`, istoricul de commit-uri și raportul Toggl. Spune ce ai verificat tu și ce ai corectat.
+
+## Termenii pe care trebuie să-i poți explica
+
+- **`ref`**: o valoare pe care o schimbi tu (ex. `query`); când se schimbă, ecranul se actualizează.
+- **`computed`**: o valoare calculată din alte valori reactive, recalculată automat (ex. `visible`).
+- **Props și emits**: datele coboară de la părinte la copil prin props; copilul anunță părintele prin emits. Copilul nu
+  modifică un prop.
+- **`v-model` pe o componentă proprie**: componenta primește `modelValue` și emite `update:modelValue`.
+- **`:key` în `v-for`**: îl ajută pe Vue să recunoască fiecare rând când lista se schimbă.
+- **Composable** (`useSongs`, `useAuth`, `useTuner`…): o funcție care ține starea comună, așa că toate ecranele văd
+  aceleași cântări fără o bibliotecă în plus.
+
+## Întrebări probabile
+
+- **Cum merge `/cantari/nou` pe Pages, dacă site-ul e static?** Workflow-ul copiază `index.html` în `404.html`, iar Vue
+  Router citește adresa în browser. În Docker face același lucru `nginx.conf`.
+- **Cum ai testat acordorul fără chitară?** Cu semnale generate în `tests/pitch.test.js`. Spune clar că asta nu
+  înlocuiește proba cu o chitară.
+- **Cât de sigure sunt conturile?** Nu sunt securitate reală: totul stă în browser, fără server. Parolele sunt salvate
+  ca hash (PBKDF2), nu în clar, dar oricine are acces la browser poate modifica datele. Conturile reale ar avea nevoie
+  de un server.
+- **Ce verifică `npm run check`?** Că fiecare rută are machetă și că există componentele și documentația cerute, apoi
+  ESLint, cele 117 teste Vitest și build-ul.
+- **De unde vin culorile și fonturile?** Culorile sunt definite o singură dată, în `src/style.css`. Fonturile sunt
+  fișiere din `src/assets/fonts/`; nu se descarcă de pe internet.
+
+## Ce să nu spui
+
+- Că acordorul e precis: încă n-a fost încercat cu o chitară reală.
+- Că datele sunt sigure sau se sincronizează între dispozitive: stau doar în browserul curent.
+- Nu ascunde că proiectul e făcut cu un agent AI; lucrul cu agentul e chiar una dintre cerințe. Spune ce ai cerut, ce
+  ai verificat și ce ai corectat.
+
+## Înainte de prezentare
+
+- [ ] Deschide machetele în excalidraw.com.
+- [ ] Încearcă acordorul cu chitara (în Chrome, pe adresa Pages) și notează rezultatul în `docs/ai-log.md`.
+- [ ] Încearcă fluxul conturilor: cont nou → cântare nouă („În așteptare”) → deconectare → admin → Aprobări → Aprobă.
+- [ ] Exportă raportul Toggl.
+- [ ] Completează „Verificare (eu)” în `docs/ai-log.md`.
+- [ ] Rulează `npm run check` o dată.
