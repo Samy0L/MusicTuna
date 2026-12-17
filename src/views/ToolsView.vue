@@ -66,28 +66,26 @@ function openTool(tool) {
   <PageHeader
     title="Instrumente"
     subtitle="Unelte pentru repetiții și pentru cântările tale"
-  />
+  >
+    <template #actions>
+      <label class="flex h-11 items-center gap-3">
+        <span class="text-sm text-muted">Doar disponibile</span>
+        <input
+          v-model="onlyAvailable"
+          type="checkbox"
+          class="switch"
+        >
+      </label>
+    </template>
+  </PageHeader>
 
-  <label class="mb-6 inline-flex items-center gap-3">
-    <input
-      v-model="onlyAvailable"
-      type="checkbox"
-      class="size-5 accent-accent"
-    >
-    <span>Arată doar instrumentele disponibile</span>
-  </label>
-
-  <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <ul class="border-t border-line">
     <template
       v-for="tool in tools"
       :key="tool.id"
     >
-      <li
-        v-if="!onlyAvailable || tool.available"
-        class="flex"
-      >
+      <li v-if="!onlyAvailable || tool.available">
         <ToolCard
-          class="flex-1"
           :tool="tool"
           @open="openTool"
         />

@@ -30,6 +30,9 @@ const tempoName = computed(() => {
   return 'Presto'
 })
 
+// Cât din pista glisorului e plină (pentru stilul .range).
+const fill = computed(() => `${((bpm.value - MIN_BPM) / (MAX_BPM - MIN_BPM)) * 100}%`)
+
 function change(delta) {
   bpm.value = clampBpm(bpm.value + delta)
 }
@@ -52,95 +55,113 @@ function tap() {
     back-to="/instrumente"
   />
 
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr]">
-    <section class="card flex flex-col items-center p-6 text-center lg:p-10">
-      <p class="font-mono text-7xl font-bold tracking-tight lg:text-8xl">
-        {{ bpm }}
-      </p>
-      <p class="mt-1 text-muted">
-        BPM · {{ tempoName }}
-      </p>
-
-      <div
-        class="mt-8 flex gap-3"
-        aria-hidden="true"
-      >
-        <span
-          v-for="beat in beatsPerBar"
-          :key="beat"
-          class="size-5 rounded-full border-2 transition-colors duration-75"
-          :class="[
-            currentBeat === beat - 1 ? (beat === 1 ? 'border-accent bg-accent' : 'border-ink bg-ink') : 'border-line',
-          ]"
-        />
-      </div>
-
-      <p
-        v-if="error"
-        role="alert"
-        class="mt-6 w-full rounded-2xl border border-danger/50 bg-danger/10 p-4 text-sm text-danger"
-      >
-        {{ error }}
-      </p>
-
-      <div class="mt-8 flex w-full max-w-sm flex-col gap-3 sm:flex-row">
-        <button
-          type="button"
-          class="btn-primary h-14 w-full text-lg sm:flex-1"
-          @click="running ? stop() : start()"
+  <section
+    class="panel max-w-3xl"
+    aria-label="Metronom"
+  >
+    <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_18rem]">
+      <!-- Afișajul: tempoul și timpii măsurii. Primul timp e accentuat (aprins în accent). -->
+      <div class="flex flex-col items-center px-4 pt-8 pb-7">
+        <p class="text-[5.5rem] leading-none font-light tracking-tight tabular-nums lg:text-[6.5rem]">
+          {{ bpm }}
+        </p>
+        <p class="mt-2 text-sm text-muted">
+          BPM, <span class="text-ink">{{ tempoName }}</span>
+        </p>
+        <div
+          class="mt-7 flex gap-1.5"
+          aria-hidden="true"
         >
-          <AppIcon :name="running ? 'stop' : 'play'" />
-          {{ running ? 'Oprește' : 'Pornește' }}
-        </button>
-        <button
-          type="button"
-          class="btn-secondary h-14 w-full sm:flex-1"
-          @click="tap"
-        >
-          Tap tempo
-        </button>
-      </div>
-    </section>
-
-    <section class="card space-y-6 p-5">
-      <div>
-        <span class="mb-3 block text-sm text-muted">Tempo</span>
-        <div class="flex items-center gap-3">
-          <button
-            type="button"
-            class="grid size-11 shrink-0 place-items-center rounded-full border border-line text-muted hover:text-ink"
-            aria-label="Mai încet"
-            @click="change(-1)"
-          >
-            <AppIcon name="minus" />
-          </button>
-          <input
-            v-model.number="bpm"
-            type="range"
-            :min="MIN_BPM"
-            :max="MAX_BPM"
-            step="1"
-            class="w-full accent-accent"
-            aria-label="Tempo în BPM"
-          >
-          <button
-            type="button"
-            class="grid size-11 shrink-0 place-items-center rounded-full border border-line text-muted hover:text-ink"
-            aria-label="Mai repede"
-            @click="change(1)"
-          >
-            <AppIcon name="plus" />
-          </button>
+          <span
+            v-for="beat in beatsPerBar"
+            :key="beat"
+            class="h-2 w-8 rounded-[2px] transition-colors duration-75 motion-reduce:transition-none sm:w-10"
+            :class="currentBeat === beat - 1 ? (beat === 1 ? 'bg-accent' : 'bg-ink') : beat === 1 ? 'bg-accent/25' : 'bg-line-strong'"
+          />
         </div>
       </div>
-      <div>
-        <span class="mb-3 block text-sm text-muted">Măsură</span>
-        <ChipGroup
-          v-model="beatsPerBar"
-          :options="meters"
-          label="Măsura"
-        />
+
+      <div class="space-y-5 border-t border-line px-4 py-5 sm:px-6 md:border-t-0 md:border-l">
+        <div>
+          <span
+            id="tempo-label"
+            class="label"
+          >Tempo</span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="btn-icon border border-line-strong"
+              aria-label="Mai încet"
+              @click="change(-1)"
+            >
+              <AppIcon
+                name="minus"
+                :size="16"
+              />
+            </button>
+            <input
+              v-model.number="bpm"
+              type="range"
+              :min="MIN_BPM"
+              :max="MAX_BPM"
+              step="1"
+              class="range"
+              :style="{ '--fill': fill }"
+              aria-labelledby="tempo-label"
+              :aria-valuetext="`${bpm} BPM`"
+            >
+            <button
+              type="button"
+              class="btn-icon border border-line-strong"
+              aria-label="Mai repede"
+              @click="change(1)"
+            >
+              <AppIcon
+                name="plus"
+                :size="16"
+              />
+            </button>
+          </div>
+        </div>
+        <div>
+          <span class="label">Măsură</span>
+          <ChipGroup
+            v-model="beatsPerBar"
+            :options="meters"
+            label="Măsura"
+          />
+        </div>
       </div>
-    </section>
-  </div>
+    </div>
+
+    <p
+      v-if="error"
+      role="alert"
+      class="border-t border-line bg-danger/10 px-4 py-3 text-sm text-danger sm:px-6"
+    >
+      {{ error }}
+    </p>
+
+    <div class="flex gap-2 border-t border-line px-4 py-3 sm:px-6">
+      <button
+        type="button"
+        class="flex-1 sm:flex-none sm:min-w-40"
+        :class="running ? 'btn-secondary' : 'btn-primary'"
+        @click="running ? stop() : start()"
+      >
+        <AppIcon
+          :name="running ? 'stop' : 'play'"
+          :size="16"
+        />
+        {{ running ? 'Oprește' : 'Pornește' }}
+      </button>
+      <button
+        type="button"
+        class="btn-secondary flex-1 sm:flex-none"
+        @click="tap"
+      >
+        Tap tempo
+      </button>
+    </div>
+  </section>
 </template>
