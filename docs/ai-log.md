@@ -349,6 +349,39 @@ verificare în browser. Brieful pomenea o captură de ecran, dar nu era atașat�
 
 ---
 
+## 2026-12-17: Modificările împărțite în commit-uri
+
+**Cerere:** împarte în commit-uri mici modificările necomise: conturile și aprobarea, serviciul Docker `app` și cele două
+etape ale redesignului.
+**Ce a făcut agentul:**
+
+- 13 commit-uri, în ordinea: serviciul Docker; fonturile; paleta și clasele de control; meniul și componentele de bază;
+  dialogul de confirmare; acordorul; ecranele de cântări; Instrumente și Metronom; logica pentru conturi; ecranele de
+  conturi și aprobarea; machetele; capturile; documentația redesignului.
+- Cele două etape ale redesignului au devenit un singur șir de commit-uri. A doua rescrisese aceleași rânduri ca prima,
+  deci starea dintre ele nu mai exista în niciun fișier.
+- Conturile vin după redesign, deși au fost făcute înaintea lui: ecranele de autentificare și aprobări erau deja în
+  stilul nou. Pentru commit-urile de redesign, agentul a scos conturile din `App.vue`, `AppNav.vue`, `SongCard.vue`,
+  `SongsView.vue`, `SongView.vue` și `SongNewView.vue`. Versiunile acelea intermediare n-au existat ca atare în
+  timpul lucrului; commit-ul cu conturile aduce fișierele la forma finală.
+- Corecturi făcute cu ocazia asta: `theme-color` din `index.html` și favicon-ul rămăseseră pe paleta din prima etapă
+  (#221713 în loc de #181614); data din antetul `cerinte.md` era 16 decembrie; din intrarea redesignului a ieșit
+  rândul „Nimic nu e salvat în git”.
+
+**Verificare (agent):**
+
+- Arborele celui de-al 13-lea commit are același hash ca arborele de lucru de dinainte de împărțire: nu s-a pierdut și nu
+  s-a adăugat nimic.
+- `bin/check` a trecut pe fiecare dintre cele 13 commit-uri, rulat într-un worktree separat: structură, ESLint,
+  Vitest și build. Numărul de teste crește pe parcurs: 81 la primele patru, 86 după dialogul de confirmare, 88 după
+  acordor, 90 după cântări, 101 după logica pentru conturi și 117 de la ecranele de conturi încolo.
+- Niciun push: commit-urile sunt doar locale.
+
+**Verificare (eu):** _(completează)_
+**Rămâne deschis:** push-ul pe `main` îl decid eu. După push, workflow-ul de Pages publică versiunea nouă.
+
+---
+
 ## Șablon pentru intrările următoare
 
 ```markdown
