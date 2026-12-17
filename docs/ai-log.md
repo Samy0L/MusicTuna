@@ -398,6 +398,27 @@ exemplul de `v-model` pe glisorul La4 (înlocuit de butoanele −/+) a devenit c
 
 ---
 
+## 2026-12-17: Skill-ul `design-fara-sabloane`
+
+**Cerere:** un skill în `.claude/skills` care ține designul făcut cu AI departe de șabloanele AI, ca să pară făcut de
+un designer.
+**Ce a făcut agentul:** a scris `.claude/skills/design-fara-sabloane/SKILL.md`, în forma skill-urilor de la curs:
+descriere cu „când” și „ce se strică fără el”, o regulă la început și o listă de bifat (tokenurile din
+`src/style.css`, elementul principal al ecranului, capturi la 375 și 1280 px, accesibilitate, `npm run check`).
+Are un tabel cu tiparele tipice AI și ce se pune în loc în MusicTuna, plus reguli pentru textele din interfață.
+Tiparele vin din brieful de redesign și din ghidul de design folosit de agent (skill-ul `frontend-design`); regulile
+și exemplele sunt ale proiectului. Trimiteri spre skill în `AGENTS.md`, `ecran-nou`, README, `prezentare.md` și
+`cerinte.md`.
+**Verificare (agent):** exemplele din skill au fost căutate în cod (mesajele de eroare ale microfonului, „Arată toate
+cântările”, `motion-reduce:transition-none` pe acul acordorului și pe metronom, monospace doar în câmpul de acorduri).
+Claude Code a recunoscut skill-ul imediat după creare (apare în lista de skill-uri, cu descrierea). `npm run check`
+trece.
+**Verificare (eu):** _(completează)_
+**Rămâne deschis:** de testat într-o sesiune nouă, fără să pomenesc skill-ul: cer o schimbare vizuală și văd dacă
+agentul îl folosește singur; apoi cer ceva fără legătură cu designul și văd că nu pornește.
+
+---
+
 ## Șablon pentru intrările următoare
 
 ```markdown

@@ -33,7 +33,7 @@ Un ecran este complet doar când are, în această ordine, toate elementele de m
 - Un bloc care se repetă devine componentă nouă în `src/components/`, cu `defineProps` și `defineEmits`.
   Componenta nu modifică props: trimite un eveniment, iar părintele schimbă datele.
 - Logica fără UI stă în `src/lib/` (funcții pure, testate). Starea comună stă în `src/composables/`.
-- Stil (detaliile: „Identitate vizuală” în `docs/arhitectura.md`):
+- Stil (detaliile: „Identitate vizuală” în `docs/arhitectura.md`; la final, lista din skill-ul `design-fara-sabloane`):
   - Cel mult un `.panel` pe ecran, pentru suprafața principală (instrumentul, previzualizarea). Listele sunt rânduri cu
     `border-b border-line`, nu carduri; nu pune un panou în alt panou.
   - Controale din `src/style.css`: `.btn-primary` (o singură acțiune principală pe ecran), `.btn-secondary`,

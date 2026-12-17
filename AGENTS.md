@@ -1,7 +1,9 @@
 # MusicTuna: instrucțiuni pentru agenți
 
 Citește acest fișier înainte de orice modificare. Pentru un ecran nou, urmează skill-ul
-[`.claude/skills/ecran-nou/SKILL.md`](.claude/skills/ecran-nou/SKILL.md).
+[`.claude/skills/ecran-nou/SKILL.md`](.claude/skills/ecran-nou/SKILL.md). Pentru orice schimbare vizuală (ecran,
+componentă, clase, culori, texte din interfață), urmează
+[`.claude/skills/design-fara-sabloane/SKILL.md`](.claude/skills/design-fara-sabloane/SKILL.md).
 
 ## Ce este
 

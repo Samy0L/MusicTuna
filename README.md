@@ -88,6 +88,8 @@ Activare, o singură dată: **Settings → Pages → Source: GitHub Actions**. N
 - [`docs/ai-log.md`](docs/ai-log.md): jurnalul lucrului cu AI
 - [`docs/prezentare.md`](docs/prezentare.md): ghidul pentru prezentare (ce e în proiect, unde găsești machetele, ce spui)
 - [`.claude/skills/ecran-nou/SKILL.md`](.claude/skills/ecran-nou/SKILL.md): skill-ul pentru adăugarea unui ecran
+- [`.claude/skills/design-fara-sabloane/SKILL.md`](.claude/skills/design-fara-sabloane/SKILL.md): skill-ul care ține
+  designul departe de șabloanele AI
 
 ## Limitări
 

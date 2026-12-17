@@ -32,7 +32,7 @@ Nu există server: aplicația rulează în browser, iar datele stau în `localSt
 | Testele | `tests/` |
 | Docker | `Dockerfile`, `compose.yaml`, `nginx.conf` |
 | Publicarea pe GitHub Pages | `.github/workflows/deploy-pages.yml` |
-| Regulile pentru agentul AI | `AGENTS.md`, skill-ul `.claude/skills/ecran-nou/SKILL.md`, scriptul `bin/check` |
+| Regulile pentru agentul AI | `AGENTS.md`, skill-urile din `.claude/skills/` (`ecran-nou`, `design-fara-sabloane`), scriptul `bin/check` |
 | Jurnalul lucrului cu AI | `docs/ai-log.md` |
 
 ### Machetele
@@ -109,8 +109,9 @@ fișierul și explică cu cuvintele tale: se punctează doar ce poți explica.
    `router.beforeEach` trimite la autentificare pe cine nu are voie.
 9. **Docker și Pages (1 p).** Rulează `npm run check` și arată cele 4 etape. Arată `compose.yaml` (cele două servicii)
    și workflow-ul care publică pe Pages la fiecare push pe `main`.
-10. **Lucrul cu AI-ul (1 p + 1,5 p).** `AGENTS.md` (regulile pentru agent), skill-ul `ecran-nou` și `bin/check`; apoi
-    `docs/ai-log.md`, istoricul de commit-uri și raportul Toggl. Spune ce ai verificat tu și ce ai corectat.
+10. **Lucrul cu AI-ul (1 p + 1,5 p).** `AGENTS.md` (regulile pentru agent), skill-urile `ecran-nou` și
+    `design-fara-sabloane`, `bin/check`; apoi `docs/ai-log.md`, istoricul de commit-uri și raportul Toggl. Spune ce ai
+    verificat tu și ce ai corectat.
 
 ## Termenii pe care trebuie să-i poți explica
 
