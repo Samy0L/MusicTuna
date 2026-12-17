@@ -1,8 +1,9 @@
 // Teste pentru componente: verifică props (ce afișează) și emits (ce evenimente trimit părintelui).
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ChipGroup from '../src/components/ChipGroup.vue'
 import ChordSheet from '../src/components/ChordSheet.vue'
+import ConfirmDialog from '../src/components/ConfirmDialog.vue'
 import EmptyState from '../src/components/EmptyState.vue'
 import KeyPicker from '../src/components/KeyPicker.vue'
 import PageHeader from '../src/components/PageHeader.vue'
@@ -11,6 +12,7 @@ import SongCard from '../src/components/SongCard.vue'
 import StringButton from '../src/components/StringButton.vue'
 import ToolCard from '../src/components/ToolCard.vue'
 import TunerGauge from '../src/components/TunerGauge.vue'
+import { useConfirm } from '../src/composables/useConfirm.js'
 import { DEMO_SONGS } from '../src/lib/songs.js'
 import { parseChart } from '../src/lib/theory.js'
 
@@ -148,5 +150,61 @@ describe('PageHeader', () => {
     expect(mount(PageHeader, { props: { title: 'Cântări' }, global: { stubs } }).findComponent(RouterLinkStub).exists()).toBe(false)
     const wrapper = mount(PageHeader, { props: { title: 'Cântare', backTo: '/cantari' }, global: { stubs } })
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/cantari')
+  })
+})
+
+describe('ConfirmDialog', () => {
+  const props = { open: true, title: 'Ștergi „Seară liniștită”?', message: 'Nu se poate anula.', confirmLabel: 'Șterge' }
+
+  it('se deschide din prop-ul open și afișează textele', async () => {
+    const wrapper = mount(ConfirmDialog, { props, attachTo: document.body })
+    await flushPromises()
+    expect(wrapper.find('dialog').attributes('open')).toBeDefined()
+    expect(wrapper.text()).toContain('Ștergi „Seară liniștită”?')
+    expect(wrapper.text()).toContain('Nu se poate anula.')
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+    expect(wrapper.find('dialog').attributes('open')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('emite cancel din primul buton și confirm din al doilea', async () => {
+    const wrapper = mount(ConfirmDialog, { props })
+    const [cancel, confirm] = wrapper.findAll('button')
+    expect(cancel.text()).toBe('Renunță')
+    expect(confirm.classes()).toContain('btn-danger')
+    await cancel.trigger('click')
+    await confirm.trigger('click')
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+  })
+
+  it('Escape (evenimentul cancel al dialogului) înseamnă Renunță', async () => {
+    const wrapper = mount(ConfirmDialog, { props: { ...props, tone: 'primary' } })
+    expect(wrapper.findAll('button')[1].classes()).toContain('btn-primary')
+    await wrapper.find('dialog').trigger('cancel')
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+  })
+})
+
+describe('useConfirm', () => {
+  it('întoarce o promisiune rezolvată cu răspunsul utilizatorului', async () => {
+    const { request, confirm, answer } = useConfirm()
+    const pending = confirm({ title: 'Ștergi?' })
+    expect(request.value.title).toBe('Ștergi?')
+    expect(request.value.confirmLabel).toBe('Confirmă')
+    answer(true)
+    expect(await pending).toBe(true)
+    expect(request.value).toBeNull()
+  })
+
+  it('o cerere nouă o închide pe cea veche ca refuz', async () => {
+    const { request, confirm, answer } = useConfirm()
+    const first = confirm({ title: 'Prima' })
+    const second = confirm({ title: 'A doua' })
+    expect(await first).toBe(false)
+    expect(request.value.title).toBe('A doua')
+    answer(false)
+    expect(await second).toBe(false)
   })
 })

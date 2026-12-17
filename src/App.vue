@@ -1,5 +1,9 @@
 <script setup>
 import AppNav from './components/AppNav.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
+import { useConfirm } from './composables/useConfirm.js'
+
+const { request, answer } = useConfirm()
 
 const navItems = [
   { to: '/acordor', label: 'Acordor', icon: 'gauge' },
@@ -23,5 +27,15 @@ const navItems = [
         <RouterView />
       </div>
     </main>
+    <ConfirmDialog
+      :open="Boolean(request)"
+      :title="request?.title ?? ''"
+      :message="request?.message ?? ''"
+      :confirm-label="request?.confirmLabel"
+      :cancel-label="request?.cancelLabel"
+      :tone="request?.tone"
+      @confirm="answer(true)"
+      @cancel="answer(false)"
+    />
   </div>
 </template>
