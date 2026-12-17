@@ -21,8 +21,12 @@ npm install          # o singură dată
 npm run dev          # http://localhost:5173
 bin/check            # structură + lint + teste + build (Windows: npm run check)
 npm test             # doar testele Vitest
-docker compose up --build   # http://localhost:8080
+docker compose up -d --build   # app (Node 22 + yarn, dezvoltare) și web (nginx, http://localhost:8080)
+docker compose exec app sh     # apoi: yarn (o dată), yarn dev → http://localhost:5173; sh bin/check
 ```
+
+Setările lui Vite pentru containerul `app` stau în `vite.config.js`, sub `MUSICTUNA_DOCKER`. `yarn.lock` e ignorat:
+lista oficială de pachete este `package-lock.json`.
 
 ## Structură
 

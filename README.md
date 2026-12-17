@@ -41,13 +41,31 @@ ESLint, testele Vitest și build-ul de producție. Același script rulează în 
 
 ## Docker
 
+`compose.yaml` are două servicii, pornite împreună:
+
+| Serviciu | Ce conține | Adresă |
+|---|---|---|
+| `app` | mediul de dezvoltare: Node 22 și yarn, cu folderul proiectului montat în `/app` | <http://localhost:5173> (după `yarn dev`) |
+| `web` | aplicația compilată de `Dockerfile` și servită de nginx | <http://localhost:8080> |
+
 ```bash
-docker compose up --build    # http://localhost:8080
-docker compose exec app sh   # shell în containerul pornit
-docker compose down          # oprește și șterge containerul
+docker compose up -d --build   # pornește ambele servicii
+docker compose exec app sh     # shell în containerul de dezvoltare
+/app # yarn                    # o singură dată: instalează pachetele pentru Linux
+/app # yarn dev                # serverul de dezvoltare: http://localhost:5173 (Ctrl+C îl oprește)
+/app # yarn test               # testele (la fel: yarn lint)
+/app # sh bin/check            # verificarea completă (`yarn check` e altă comandă, a lui yarn)
+/app # exit
+docker compose down            # oprește și șterge containerele
 ```
 
-Imaginea construiește aplicația cu Node și o servește cu nginx. Orice rută (ex. `/cantari/nou`) primește `index.html`.
+- Ce salvezi în editor pe Windows ajunge în container, iar pagina din browser se actualizează singură.
+- Pachetele din container stau într-un volum separat (`node_modules`), pentru că cele de pe Windows nu merg pe Linux.
+  `docker compose down` păstrează volumul, iar `docker compose down -v` îl șterge (atunci rulezi din nou `yarn`).
+- Dacă pornești și `npm run dev` pe Windows cât merge containerul, Vite folosește portul 5174, pentru că 5173 e ocupat.
+- `yarn` creează `yarn.lock`, care e ignorat de git. Lista oficială de pachete rămâne `package-lock.json` (npm).
+
+În `web`, nginx trimite `index.html` pentru orice rută (ex. `/cantari/nou`). Imaginea nu conține Node, deci nici yarn.
 
 ## GitHub Pages
 

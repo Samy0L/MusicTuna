@@ -92,8 +92,13 @@ Valorile corupte sau invalide sunt ignorate la citire și se folosesc valorile i
 
 ## Publicare
 
-- **Docker**: `Dockerfile` în două etape (Node 22 construiește, nginx servește). `nginx.conf` trimite `index.html`
-  pentru orice rută, ca Vue Router să funcționeze și la reîncărcare.
+- **Docker**: `compose.yaml` are două servicii.
+  - `web`: `Dockerfile` în două etape (Node 22 construiește, nginx servește), pe portul 8080. `nginx.conf` trimite
+    `index.html` pentru orice rută, ca Vue Router să funcționeze și la reîncărcare.
+  - `app`: mediul de dezvoltare (`node:22-alpine`, cu yarn). Folderul proiectului e montat în `/app`, iar
+    `node_modules` stă într-un volum separat, pentru că binarele de Windows nu merg pe Linux. În
+    `docker compose exec app sh` rulezi `yarn` și `yarn dev` (5173). Vite verifică fișierele periodic, pentru că
+    modificările făcute pe Windows nu ajung ca evenimente în container.
 - **GitHub Pages**: `.github/workflows/deploy-pages.yml` rulează testele, construiește cu `--base=/<repo>/`, copiază
   `index.html` în `404.html` și publică la fiecare push pe `main`.
 - **CI**: `.github/workflows/ci.yml` rulează `bin/check` și construiește imaginea Docker la fiecare push.

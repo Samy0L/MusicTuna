@@ -11,7 +11,7 @@ Regula cursului: ce nu poți explica nu se punctează. Pentru fiecare bloc, desc
 | 5–6 | `SongCard`: inima și deschiderea | Props în jos (`song`, `favorite`), emits în sus (`open`, `toggle-favorite`); de ce componenta nu modifică singură favoritele | `SongCard.vue`, `useSongs.js` |
 | 6–7 | Transpunerea ±1 semiton | `KeyPicker` emite tonalitatea nouă; `transposeChord` păstrează treapta (Bb → C, nu A#); originalul rămâne neschimbat | `KeyPicker.vue`, `lib/theory.js` |
 | 7–8 | Acordorul: Start, permisiunea, coardele | `getUserMedia` → `AnalyserNode` → YIN → `PitchTracker`; fără citiri inventate; eliberarea microfonului | `useTuner.js`, `lib/pitch.js` |
-| 8–9 | Terminal: `npm run check`; Docker | Cele 4 etape din `bin/check`; Dockerfile în două etape; workflow-ul Pages | `bin/check`, `Dockerfile`, `.github/workflows/` |
+| 8–9 | Terminal: `npm run check`; Docker | Cele 4 etape din `bin/check`; cele două servicii din `compose.yaml` (`app` pentru dezvoltare cu `yarn dev`, `web` cu nginx); Dockerfile în două etape; workflow-ul Pages | `bin/check`, `compose.yaml`, `Dockerfile`, `.github/workflows/` |
 | 9–10 | `AGENTS.md`, skill-ul, `ai-log.md`, Toggl | Cum ai lucrat cu agentul; ce ai verificat tu; unde a greșit agentul și cum ai corectat | `AGENTS.md`, `.claude/skills/ecran-nou/SKILL.md`, `docs/ai-log.md` |
 
 ## Întrebări probabile și ce să știi

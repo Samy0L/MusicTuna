@@ -6,3 +6,5 @@ coverage/
 .env.*
 .DS_Store
 Thumbs.db
+# Creat de `yarn` în containerul de dezvoltare. Lista oficială de pachete rămâne package-lock.json (npm).
+yarn.lock

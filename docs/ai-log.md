@@ -115,6 +115,52 @@ făcuți (unirea ramurii, push-ul, activarea Pages) și a trecut adresa Pages î
 
 **Rămâne deschis:** proba acordorului cu chitara, Toggl, revizuirea codului și a machetelor.
 
+## 2026-12-17: Serviciu de dezvoltare cu Node în Docker (`yarn dev` în container)
+
+**Cerere:** după `docker compose exec app sh`, comenzile `yarn` și `yarn dev` dădeau `yarn: not found`. Am cerut un
+serviciu de dezvoltare cu Node. La întrebarea agentului am ales ca `app` să fie containerul cu Node (ca în notițele de
+la curs), iar cel cu nginx să se numească din nou `web`.
+**Cauza:** serviciul `app` era imaginea finală din `Dockerfile`: doar nginx și fișierele compilate, fără Node, deci
+fără yarn și npm.
+**Ce a făcut agentul:**
+
+- `compose.yaml`: `app` = `node:22-alpine` (are yarn 1.22), folderul proiectului montat în `/app`, `node_modules` într-un
+  volum separat, portul 5173. Containerul așteaptă comenzi (`tail -f /dev/null`, cu `init: true` ca să se oprească
+  imediat). `web` = imaginea nginx de până acum, pe 8080.
+- `vite.config.js`: doar când `MUSICTUNA_DOCKER=1`, serverul ascultă pe toate interfețele, rămâne strict pe 5173 și
+  verifică fișierele periodic (la 300 ms, fără `docs/`, `dist/`, `coverage/`, `.playwright-mcp/`). Pe Windows,
+  `npm run dev` merge ca înainte.
+- `package.json`: `vue-eslint-parser` trecut explicit la `devDependencies` (aceeași versiune 10.5.1, deja instalată de
+  npm ca dependență „peer” a lui `eslint-plugin-vue`). Motiv: yarn 1 nu instalează dependențele „peer”, iar fără el
+  `yarn lint` cădea. În `package-lock.json` s-au schimbat doar cele două rânduri necesare.
+- `.gitignore`: `yarn.lock` (lista oficială de pachete rămâne `package-lock.json`, folosită de CI, Docker și Pages).
+- README (tabelul serviciilor și comenzile), AGENTS.md, `arhitectura.md`, `cerinte.md`, `prezentare.md`.
+
+**Verificare (agent):**
+
+- În containerul nginx de dinainte (pe atunci `app`): `node`, `npm`, `yarn` lipsesc; există doar nginx.
+- Cu `fs.watch` în container, un fișier creat pe Windows nu a produs niciun eveniment în 6 s. De aici verificarea
+  periodică. Cu ea, Vite a văzut o modificare temporară din `index.html` („page reload”, de două ori: modificare și
+  restaurare) și schimbarea din `vite.config.js` (a repornit singur).
+- În container: Node 22.24, yarn 1.22.22; `yarn` (aproximativ 1,5 minute), `yarn dev`, apoi din Windows
+  `http://localhost:5173/` și `/cantari/nou` → 200. Pagina `/cantari` s-a încărcat în Chromium, fără erori în consolă.
+  `yarn lint` trece (după `vue-eslint-parser`), `yarn test` 107/107, `sh bin/check` trece complet. `web` pe 8080 → 200.
+- Procesor în repaus, cu `yarn dev` pornit: 7–10% verificând tot folderul, 4–5% după excluderea folderelor de mai sus.
+- `npm ci --dry-run` pe Windows: `package.json` și `package-lock.json` sincronizate.
+- Pe Windows, `npm run dev` cu containerul pornit trece singur pe 5174, pentru că 5173 e ocupat de Docker.
+- Modificarea temporară a lui `KeyPicker.vue` (apoi restaurat din git) a fost văzută de Vite în container: Tailwind
+  a recompilat CSS-ul la modificare și la restaurare.
+- Serverul Vite de test de la pasul cu autentificarea (portul 5179) rămăsese pornit. Agentul l-a oprit.
+
+**Verificare (eu):** _(completează)_
+**Am respins / corectat:** _(completează)_
+**Rămâne deschis:**
+
+- `yarn check` este o comandă a lui yarn 1 (verifică `node_modules`), nu scriptul nostru. Verificarea completă în
+  container se face cu `sh bin/check` (imaginea Alpine nu are `bash`).
+- De verificat de mine: salvez un fișier `.vue` din VS Code, cu pagina deschisă pe 5173, și văd schimbarea fără
+  reîncărcare manuală.
+
 ---
 
 ## Șablon pentru intrările următoare
