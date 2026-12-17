@@ -21,6 +21,7 @@ previzualizări pentru GitHub și se pot regenera din Excalidraw (*Export image 
 Pagina 404 (`/:pathMatch(.*)*`) folosește doar componenta `EmptyState` și nu are machetă separată.
 
 Macheta Autentificare are un al treilea cadru, „conectat · mobil 375 px”, pentru starea de profil (`v-else`).
+Meniul din toate machetele are 4 intrări: a patra e „Cont” (vizitator, utilizator) sau „Aprobări” (admin).
 
 Numele fișierului este numele rutei din `src/router.js`; `bin/check` verifică faptul că fiecare rută are macheta ei.
 
