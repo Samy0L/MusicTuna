@@ -178,25 +178,27 @@ export function estimatePitch(samples, sampleRate, { minHz = 35, maxHz = 1400, n
   const offset = parabolic(difference[candidate - 1], difference[candidate], difference[candidate + 1])
   const approximate = Math.round((candidate + offset) * factor)
   const rawWindow = Math.floor(samples.length / 2)
-  const raw = new Map()
-  for (let lag = Math.max(2, approximate - 3); lag <= Math.min(rawWindow - 1, approximate + 3); lag++) {
+  const firstLag = Math.max(2, approximate - 3)
+  const lastLag = Math.min(rawWindow - 1, approximate + 3)
+  const raw = [] // raw[k] = diferența pentru perioada firstLag + k
+  for (let lag = firstLag; lag <= lastLag; lag++) {
     let value = 0
     for (let i = 0; i < rawWindow; i++) {
       const delta = samples[i] - samples[i + lag]
       value += delta * delta
     }
-    raw.set(lag, value)
+    raw.push(value)
   }
-  let best = approximate
-  for (const [lag, value] of raw) {
-    if (value < (raw.get(best) ?? Infinity)) best = lag
+  let best = 0
+  for (let k = 1; k < raw.length; k++) {
+    if (raw[k] < raw[best]) best = k
   }
   let rawOffset = 0
-  if (raw.has(best - 1) && raw.has(best + 1)) {
-    rawOffset = parabolic(raw.get(best - 1), raw.get(best), raw.get(best + 1))
+  if (best > 0 && best < raw.length - 1) {
+    rawOffset = parabolic(raw[best - 1], raw[best], raw[best + 1])
   }
 
-  const frequency = sampleRate / (best + rawOffset)
+  const frequency = sampleRate / (firstLag + best + rawOffset)
   if (frequency < minHz || frequency > maxHz) return null
   return { frequency, periodicity, rms }
 }

@@ -13,7 +13,7 @@ export const MAJOR_TONICS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A
 export const MINOR_TONICS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
 
 /** Tonalitățile cu bemoli la armură. */
-const FLAT_KEYS = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm'])
+const FLAT_KEYS = ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm']
 
 const SOLFEGE = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' }
 
@@ -117,21 +117,31 @@ export function transposeNote(note, fromKey, toKey) {
   const accidental = signed(pitchClass(to.tonic) + toScale[degree] + alteration - NATURALS[index])
   if (Math.abs(accidental) <= 1) return { letter: LETTERS[index], accidental }
   const target = mod(pitchClass(note) + semitonesBetween(fromKey, toKey), 12)
-  return parseNote((FLAT_KEYS.has(toKey) ? FLAT_NAMES : SHARP_NAMES)[target])
+  return parseNote((FLAT_KEYS.includes(toKey) ? FLAT_NAMES : SHARP_NAMES)[target])
 }
 
 // ---------- Acorduri ----------
 
-// Rădăcină + sufix + bas opțional (C/E). Sufixul e verificat separat.
+// Rădăcină + sufix + bas opțional: „F#m7/E” are rădăcina F#, sufixul m7 și basul E.
 const CHORD_RE = /^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/
-// Vocabularul acceptat: calitate, extensie, sus, add, alterații. Ex.: m7, maj7, 7sus4, add9, m7b5, 7(#9).
-const SUFFIX_RE =
-  /^(mMaj|maj|min|dim|aug|m|M|-|\+|o|°|ø|Δ)?(6\/9|5|6|7|9|11|13)?(sus2|sus4|sus)?(add(?:2|4|9|11|13))?(\([b#](?:5|9|11|13)(?:,[b#](?:5|9|11|13))*\)|(?:[b#](?:5|9|11|13))*)$/
+
+// Sufixele acceptate după rădăcină. Un acord cu alt sufix e respins la salvare.
+export const CHORD_SUFFIXES = [
+  // major, minor și extensiile lor
+  '', 'm', '5', '6', 'm6', '6/9', '7', 'm7', 'maj7', 'M7', 'mMaj7',
+  '9', 'm9', 'maj9', '11', 'm11', '13', 'm13', 'maj13',
+  // sus și add
+  'sus2', 'sus4', 'sus', '7sus2', '7sus4', '9sus4', 'add2', 'add4', 'add9', 'madd9', 'add11',
+  // micșorate și mărite
+  'dim', 'dim7', 'm7b5', 'ø', 'ø7', 'aug', '+', 'aug7', '+7', '7#5', '7b5',
+  // dominante cu alterații
+  '7b9', '7#9', '7(b9)', '7(#9)', '7#11', '7(#11)', '7b13', '9#11', '13b9', 'maj7#11',
+]
 
 /** 'Am7/G' -> { root, suffix: 'm7', bass } sau null dacă simbolul nu e suportat. */
 export function parseChord(text) {
   const match = CHORD_RE.exec(text)
-  if (!match || !SUFFIX_RE.test(match[2])) return null
+  if (!match || !CHORD_SUFFIXES.includes(match[2])) return null
   return {
     root: parseNote(match[1]),
     suffix: match[2],
@@ -154,6 +164,7 @@ export function transposeChord(text, fromKey, toKey) {
 // ---------- Cântări cu acorduri între paranteze: "[C]Vine ziua [G]peste deal" ----------
 
 const ANCHOR_RE = /\[([^[\]\r\n]*)\]/g
+const MAX_CHART_LENGTH = 20000
 
 /**
  * Împarte textul în rânduri de segmente { chord, lyric }.
@@ -161,26 +172,22 @@ const ANCHOR_RE = /\[([^[\]\r\n]*)\]/g
  */
 export function parseChart(text) {
   return text.split(/\r?\n/).map((line) => {
+    // „Ah [C]da [G]nu” -> ['Ah ', 'C', 'da ', 'G', 'nu']: pe pozițiile impare stau acordurile.
+    const parts = line.split(ANCHOR_RE)
     const segments = []
-    let chord = null
-    let last = 0
-    for (const match of line.matchAll(ANCHOR_RE)) {
-      if (match.index > last || chord !== null) {
-        segments.push({ chord, lyric: line.slice(last, match.index) })
-      }
-      chord = match[1].trim()
-      last = match.index + match[0].length
+    if (parts[0] !== '') segments.push({ chord: null, lyric: parts[0] })
+    for (let i = 1; i < parts.length; i += 2) {
+      segments.push({ chord: parts[i].trim(), lyric: parts[i + 1] })
     }
-    segments.push({ chord, lyric: line.slice(last) })
-    return segments.filter((segment) => segment.chord !== null || segment.lyric !== '')
+    return segments
   })
 }
 
 export function transposeLines(lines, fromKey, toKey) {
   return lines.map((segments) =>
     segments.map((segment) => ({
-      ...segment,
       chord: segment.chord === null ? null : transposeChord(segment.chord, fromKey, toKey),
+      lyric: segment.lyric,
     })),
   )
 }
@@ -191,16 +198,18 @@ export function stripChords(text) {
 }
 
 /** Lista de erori, cu numărul rândului, pentru formularul de cântare nouă. */
-export function validateChart(text, { maxLength = 20000 } = {}) {
+export function validateChart(text) {
   const errors = []
-  if (text.length > maxLength) errors.push(`Textul depășește ${maxLength} de caractere.`)
+  if (text.length > MAX_CHART_LENGTH) errors.push(`Textul depășește ${MAX_CHART_LENGTH} de caractere.`)
   text.split(/\r?\n/).forEach((line, index) => {
     const row = index + 1
-    if (/[[\]]/.test(line.replace(ANCHOR_RE, ''))) {
+    // Dacă după scoaterea acordurilor mai rămâne o paranteză, una nu a fost închisă.
+    if (stripChords(line).includes('[') || stripChords(line).includes(']')) {
       errors.push(`Rândul ${row}: o paranteză pătrată nu e închisă.`)
     }
-    for (const match of line.matchAll(ANCHOR_RE)) {
-      const chord = match[1].trim()
+    const parts = line.split(ANCHOR_RE)
+    for (let i = 1; i < parts.length; i += 2) {
+      const chord = parts[i].trim()
       if (!chord) errors.push(`Rândul ${row}: paranteze fără acord „[]”.`)
       else if (!isChord(chord)) errors.push(`Rândul ${row}: acordul „${chord}” nu e recunoscut.`)
     }

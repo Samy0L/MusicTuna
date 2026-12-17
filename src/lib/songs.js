@@ -1,5 +1,5 @@
 // Biblioteca de cântări: demo-uri, căutare fără diacritice, filtre, validare, aprobare și permisiuni.
-import { isMinorKey, parseKey, stripChords, validateChart } from './theory.js'
+import { parseKey, stripChords, validateChart } from './theory.js'
 
 // Versuri originale, scrise pentru această aplicație (nu provin dintr-un catalog).
 export const DEMO_SONGS = [
@@ -38,8 +38,8 @@ export function songFilters(loggedIn) {
   return loggedIn ? SONG_FILTERS : SONG_FILTERS.filter((option) => option.value !== 'ale-mele')
 }
 
-// Statusul unei cântări adăugate de un utilizator. Cântările adminului sunt aprobate de la început.
-export const SONG_STATUSES = ['pending', 'approved', 'rejected']
+// Statusul unei cântări adăugate de un utilizator: 'pending', 'approved' sau 'rejected'.
+// Cântările adminului sunt aprobate de la început.
 
 /** Cântările salvate înainte de conturi nu au status: erau deja în bibliotecă, deci contează ca publicate. */
 export function songStatus(song) {
@@ -140,19 +140,6 @@ export function createSong({ title, key, text }, author, now = new Date()) {
     authorEmail: author.email,
     authorName: author.name,
     createdAt: now.toISOString(),
-  }
-}
-
-/** Verifică forma unei cântări citite din localStorage (datele pot fi vechi sau corupte). */
-export function isStoredSong(value) {
-  if (!value || typeof value.id !== 'string' || typeof value.title !== 'string') return false
-  if (typeof value.text !== 'string' || typeof value.key !== 'string') return false
-  if (value.status !== undefined && !SONG_STATUSES.includes(value.status)) return false
-  try {
-    isMinorKey(value.key)
-    return true
-  } catch {
-    return false
   }
 }
 

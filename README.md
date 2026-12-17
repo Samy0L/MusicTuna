@@ -95,6 +95,6 @@ Activare, o singură dată: **Settings → Pages → Source: GitHub Actions**. N
 
 - Datele stau în browserul curent (localStorage), fără sincronizare.
 - Conturile și aprobările sunt locale, fără server: adminul vede doar cântările trimise din același browser. Parolele
-  sunt salvate ca hash PBKDF2, dar oricine are acces la browser poate modifica localStorage, deci nu e securitate reală.
+  stau necriptate în localStorage și oricine are acces la browser le poate citi sau modifica: nu e securitate reală.
 - Acuratețea acordorului a fost testată doar cu semnale sintetice, nu încă cu o chitară reală.
 - Proiectul provine din MusicMind (Flutter). Aceasta este versiunea web, rescrisă pentru cerințele cursului.

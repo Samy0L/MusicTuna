@@ -7,7 +7,6 @@ import {
   filterSongs,
   firstLyricLine,
   foldText,
-  isStoredSong,
   matchesQuery,
   pendingSongs,
   songCountLabel,
@@ -71,14 +70,6 @@ describe('cântare nouă', () => {
     expect(song).toMatchObject({ title: 'Titlu', key: 'D', text: '[D]da', demo: false })
     expect(song).toMatchObject({ authorEmail: 'ana@exemplu.ro', authorName: 'Ana' })
     expect(song.id).toMatch(/^c-/)
-  })
-
-  it('verifică datele citite din localStorage', () => {
-    expect(isStoredSong(DEMO_SONGS[0])).toBe(true)
-    expect(isStoredSong({ id: 'x', title: 'y', text: 'z', key: 'H' })).toBe(false)
-    expect(isStoredSong({ id: 'x', title: 'y', text: 'z', key: 'C', status: 'publicată' })).toBe(false)
-    expect(isStoredSong({ id: 'x', title: 'y', text: 'z', key: 'C', status: 'pending' })).toBe(true)
-    expect(isStoredSong(null)).toBe(false)
   })
 
   it('arată primul rând de versuri fără acorduri', () => {

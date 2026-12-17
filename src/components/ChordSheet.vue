@@ -5,7 +5,7 @@
 defineProps({
   lines: { type: Array, required: true },
   showChords: { type: Boolean, default: true },
-  size: { type: String, default: 'md', validator: (value) => ['sm', 'md', 'lg'].includes(value) },
+  size: { type: String, default: 'md' }, // 'sm', 'md' sau 'lg'
 })
 
 const SIZES = { sm: 'text-[1.0625rem]', md: 'text-[1.25rem]', lg: 'text-[1.625rem]' }

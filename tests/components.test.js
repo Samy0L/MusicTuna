@@ -1,5 +1,5 @@
 // Teste pentru componente: verifică props (ce afișează) și emits (ce evenimente trimit părintelui).
-import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ApprovalCard from '../src/components/ApprovalCard.vue'
 import ChipGroup from '../src/components/ChipGroup.vue'
@@ -13,7 +13,6 @@ import SongCard from '../src/components/SongCard.vue'
 import StringButton from '../src/components/StringButton.vue'
 import ToolCard from '../src/components/ToolCard.vue'
 import TunerGauge from '../src/components/TunerGauge.vue'
-import { useConfirm } from '../src/composables/useConfirm.js'
 import { DEMO_SONGS } from '../src/lib/songs.js'
 import { parseChart } from '../src/lib/theory.js'
 
@@ -192,17 +191,13 @@ describe('PageHeader', () => {
 })
 
 describe('ConfirmDialog', () => {
-  const props = { open: true, title: 'Ștergi „Seară liniștită”?', message: 'Nu se poate anula.', confirmLabel: 'Șterge' }
+  const props = { title: 'Ștergi „Seară liniștită”?', message: 'Nu se poate anula.', confirmLabel: 'Șterge' }
 
-  it('se deschide din prop-ul open și afișează textele', async () => {
+  it('se deschide când apare (v-if în părinte) și afișează textele', () => {
     const wrapper = mount(ConfirmDialog, { props, attachTo: document.body })
-    await flushPromises()
     expect(wrapper.find('dialog').attributes('open')).toBeDefined()
     expect(wrapper.text()).toContain('Ștergi „Seară liniștită”?')
     expect(wrapper.text()).toContain('Nu se poate anula.')
-    await wrapper.setProps({ open: false })
-    await flushPromises()
-    expect(wrapper.find('dialog').attributes('open')).toBeUndefined()
     wrapper.unmount()
   })
 
@@ -217,32 +212,13 @@ describe('ConfirmDialog', () => {
     expect(wrapper.emitted('confirm')).toHaveLength(1)
   })
 
-  it('Escape (evenimentul cancel al dialogului) înseamnă Renunță', async () => {
+  it('Escape (evenimentul cancel al dialogului) și clicul pe fundal înseamnă Renunță', async () => {
     const wrapper = mount(ConfirmDialog, { props: { ...props, tone: 'primary' } })
     expect(wrapper.findAll('button')[1].classes()).toContain('btn-primary')
     await wrapper.find('dialog').trigger('cancel')
-    expect(wrapper.emitted('cancel')).toHaveLength(1)
-  })
-})
-
-describe('useConfirm', () => {
-  it('întoarce o promisiune rezolvată cu răspunsul utilizatorului', async () => {
-    const { request, confirm, answer } = useConfirm()
-    const pending = confirm({ title: 'Ștergi?' })
-    expect(request.value.title).toBe('Ștergi?')
-    expect(request.value.confirmLabel).toBe('Confirmă')
-    answer(true)
-    expect(await pending).toBe(true)
-    expect(request.value).toBeNull()
-  })
-
-  it('o cerere nouă o închide pe cea veche ca refuz', async () => {
-    const { request, confirm, answer } = useConfirm()
-    const first = confirm({ title: 'Prima' })
-    const second = confirm({ title: 'A doua' })
-    expect(await first).toBe(false)
-    expect(request.value.title).toBe('A doua')
-    answer(false)
-    expect(await second).toBe(false)
+    await wrapper.find('dialog').trigger('click')
+    expect(wrapper.emitted('cancel')).toHaveLength(2)
+    await wrapper.find('h2').trigger('click')
+    expect(wrapper.emitted('cancel')).toHaveLength(2)
   })
 })

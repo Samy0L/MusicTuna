@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import ChipGroup from '../components/ChipGroup.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -9,10 +9,7 @@ import { useSongs } from '../composables/useSongs.js'
 import { initials, MIN_PASSWORD_LENGTH, safeRedirect } from '../lib/auth.js'
 import { isOwnSong, songStatus } from '../lib/songs.js'
 
-const props = defineProps({
-  redirect: { type: String, default: '' }, // vine din ?inapoi=/cantari/nou
-})
-
+const route = useRoute()
 const router = useRouter()
 const { currentUser, isAdmin, login, register, logout } = useAuth()
 const { songs } = useSongs()
@@ -26,7 +23,9 @@ const name = ref('')
 const email = ref('')
 const password = ref('')
 const errors = ref([])
-const busy = ref(false)
+
+// ?inapoi=/cantari/nou: pagina la care revii după login. Acceptăm doar adrese din aplicație.
+const redirect = computed(() => safeRedirect(route.query.inapoi))
 
 // Erorile vechi nu mai au sens după ce schimbi între „Intră în cont” și „Cont nou”.
 watch(mode, () => {
@@ -36,10 +35,7 @@ watch(mode, () => {
 const isNew = computed(() => mode.value === 'cont-nou')
 
 // Un utilizator conectat ajunge aici cu ?inapoi= doar dacă a cerut o pagină de admin.
-const needsAdmin = computed(() => {
-  const target = safeRedirect(props.redirect)
-  return Boolean(target && router.resolve(target).meta.requiresAdmin)
-})
+const needsAdmin = computed(() => redirect.value !== null && redirect.value.startsWith('/admin'))
 
 // Cântările utilizatorului conectat, pe statusuri, pentru profil.
 const myCounts = computed(() => {
@@ -48,15 +44,13 @@ const myCounts = computed(() => {
   return counts
 })
 
-async function submit() {
-  if (busy.value) return
-  busy.value = true
+function submit() {
   const fields = { name: name.value, email: email.value, password: password.value }
-  errors.value = isNew.value ? await register(fields) : await login(fields)
-  busy.value = false
+  errors.value = isNew.value ? register(fields) : login(fields)
   if (errors.value.length) return
   password.value = ''
-  router.replace(safeRedirect(props.redirect) ?? (isAdmin.value ? '/admin' : '/cantari'))
+  if (redirect.value) router.replace(redirect.value)
+  else router.replace(isAdmin.value ? '/admin' : '/cantari')
 }
 
 function signOut() {
@@ -223,6 +217,12 @@ function signOut() {
           class="field"
           :placeholder="isNew ? `Cel puțin ${MIN_PASSWORD_LENGTH} caractere` : ''"
         >
+        <span
+          v-if="isNew"
+          class="mt-1.5 block text-xs text-muted"
+        >
+          Parola se păstrează necriptată în acest browser. Nu folosi o parolă pe care o ai și în alt cont.
+        </span>
       </label>
 
       <ul
@@ -241,9 +241,8 @@ function signOut() {
       <button
         type="submit"
         class="btn-primary w-full"
-        :disabled="busy"
       >
-        {{ busy ? 'Se verifică…' : isNew ? 'Creează contul' : 'Intră în cont' }}
+        {{ isNew ? 'Creează contul' : 'Intră în cont' }}
       </button>
       <p class="text-center text-sm text-muted">
         Sau

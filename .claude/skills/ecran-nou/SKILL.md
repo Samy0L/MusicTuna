@@ -18,8 +18,9 @@ Un ecran este complet doar când are, în această ordine, toate elementele de m
 ## 2. Ruta
 
 - În `src/router.js`: `path` în română, fără diacritice (`/cantari/nou`), `name` identic cu macheta, `meta.title` pentru tab.
-- Încarcă view-ul la cerere: `component: () => import('./views/NumeView.vue')`.
-- Parametrii de rută ajung în componentă ca props (`props: true`), nu prin `useRoute()`.
+- Importă view-ul sus, cu celelalte (`import NumeView from './views/NumeView.vue'`), și pune-l în `component`.
+- Parametrii din cale (`:id`) ajung în componentă ca props (`props: true`); parametrii din `?query` se citesc cu
+  `useRoute()`.
 - Dacă e un ecran principal, adaugă-l în `navItems` din `src/App.vue` (maximum 4–5 intrări).
 
 ## 3. View-ul
@@ -43,7 +44,7 @@ Un ecran este complet doar când are, în această ordine, toate elementele de m
     de ecran rămân în `font-sans`, cu `tabular-nums` pe valorile care se schimbă.
   - Culorile vin din tokenuri (`text-accent`, `bg-surface`, `text-muted`), nu din valori hex. `text-subtle` nu se
     folosește pentru text citit. Fără umbre, gradiente sau `backdrop-blur`.
-  - Confirmările trec prin `useConfirm()` (dialogul aplicației), nu prin `window.confirm`.
+  - Confirmările folosesc `ConfirmDialog` afișat cu `v-if` dintr-un `ref` al ecranului, nu `window.confirm`.
 - Informațiile de pe un rând se scriu ca propoziție („Original: Am (La minor). Cântare demo.”), nu legate cu „·”.
 
 ## 4. Reactivitate

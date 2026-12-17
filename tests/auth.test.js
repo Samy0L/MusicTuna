@@ -2,16 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   initials,
   ADMIN_ACCOUNT,
+  checkLogin,
   createAccount,
   findAccount,
-  hashPassword,
-  isStoredAccount,
   isValidEmail,
   normalizeEmail,
   safeRedirect,
   validateLogin,
   validateRegistration,
-  verifyPassword,
 } from '../src/lib/auth.js'
 
 describe('email', () => {
@@ -55,31 +53,18 @@ describe('validare', () => {
 })
 
 describe('parole', () => {
-  it('acceptă parola 1234 pentru admin și respinge alta', async () => {
-    expect(await verifyPassword(ADMIN_ACCOUNT, '1234')).toBe(true)
-    expect(await verifyPassword(ADMIN_ACCOUNT, '12345')).toBe(false)
+  it('acceptă parola 1234 pentru admin și respinge alta', () => {
+    expect(checkLogin([], 'admin@gmail.com', '1234')).toBe(ADMIN_ACCOUNT)
+    expect(checkLogin([], ' Admin@Gmail.com ', '1234')).toBe(ADMIN_ACCOUNT)
+    expect(checkLogin([], 'admin@gmail.com', '12345')).toBeNull()
   })
 
-  it('hash-ul depinde de parolă și de sare', async () => {
-    const a = await hashPassword('parola', 'sare-1')
-    expect(a).toMatch(/^[0-9a-f]{64}$/)
-    expect(await hashPassword('parola', 'sare-1')).toBe(a)
-    expect(await hashPassword('parola', 'sare-2')).not.toBe(a)
-    expect(await hashPassword('Parola', 'sare-1')).not.toBe(a)
-  })
-
-  it('creează un cont de utilizator fără parola în clar', async () => {
-    const account = await createAccount({ name: ' Ana ', email: 'Ana@Exemplu.ro', password: 'secret1' })
-    expect(account).toMatchObject({ name: 'Ana', email: 'ana@exemplu.ro', role: 'user' })
-    expect(JSON.stringify(account)).not.toContain('secret1')
-    expect(await verifyPassword(account, 'secret1')).toBe(true)
-    expect(isStoredAccount(account)).toBe(true)
-  })
-
-  it('nu acceptă din localStorage un cont cu rol de admin', () => {
-    const forged = { id: 'x', name: 'X', email: 'x@y.ro', salt: 's', passwordHash: 'h', role: 'admin' }
-    expect(isStoredAccount(forged)).toBe(false)
-    expect(isStoredAccount(null)).toBe(false)
+  it('creează un cont de utilizator și îl găsește la login', () => {
+    const account = createAccount({ name: ' Ana ', email: 'Ana@Exemplu.ro', password: 'secret1' })
+    expect(account).toEqual({ name: 'Ana', email: 'ana@exemplu.ro', password: 'secret1', role: 'user' })
+    expect(checkLogin([account], 'ana@exemplu.ro', 'secret1')).toBe(account)
+    expect(checkLogin([account], 'ana@exemplu.ro', 'alta')).toBeNull()
+    expect(checkLogin([account], 'ion@exemplu.ro', 'secret1')).toBeNull()
   })
 })
 

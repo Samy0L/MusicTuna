@@ -1,42 +1,25 @@
 <script setup>
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { onMounted, ref } from 'vue'
 
-// Dialog modal de confirmare. Folosește <dialog>: browserul ține focusul în dialog și închide la Escape.
+// Dialog modal de confirmare. Părintele îl afișează cu v-if și îl ascunde la confirm sau cancel.
+// <dialog> deschis cu showModal(): browserul ține focusul în dialog și trimite „cancel” la Escape.
 // Butonul „Renunță” e primul, deci primește focusul: o apăsare grăbită pe Enter nu șterge nimic.
-const props = defineProps({
-  open: { type: Boolean, default: false },
-  title: { type: String, default: '' },
+defineProps({
+  title: { type: String, required: true },
   message: { type: String, default: '' },
   confirmLabel: { type: String, default: 'Confirmă' },
   cancelLabel: { type: String, default: 'Renunță' },
-  tone: { type: String, default: 'danger', validator: (value) => ['danger', 'primary'].includes(value) },
+  tone: { type: String, default: 'danger' }, // 'danger' (roșu) sau 'primary'
 })
 const emit = defineEmits(['confirm', 'cancel'])
 
-const dialog = useTemplateRef('dialog')
+const dialog = ref(null)
 
-watch(
-  () => props.open,
-  async (open) => {
-    await nextTick()
-    const element = dialog.value
-    if (!element) return
-    // jsdom (în teste) nu are showModal; atunci dialogul se deschide simplu.
-    if (open && !element.open) {
-      if (typeof element.showModal === 'function') element.showModal()
-      else element.setAttribute('open', '')
-    } else if (!open && element.open) {
-      if (typeof element.close === 'function') element.close()
-      else element.removeAttribute('open')
-    }
-  },
-  { immediate: true },
-)
-
-// Un clic pe fundalul întunecat (în afara casetei) înseamnă „Renunță”.
-function onClick(event) {
-  if (event.target === dialog.value) emit('cancel')
-}
+onMounted(() => {
+  // jsdom (în teste) nu are showModal; acolo dialogul se deschide simplu.
+  if (dialog.value.showModal) dialog.value.showModal()
+  else dialog.value.setAttribute('open', '')
+})
 </script>
 
 <template>
@@ -46,7 +29,7 @@ function onClick(event) {
     aria-labelledby="confirm-title"
     aria-describedby="confirm-message"
     @cancel.prevent="emit('cancel')"
-    @click="onClick"
+    @click.self="emit('cancel')"
   >
     <div class="p-5">
       <h2

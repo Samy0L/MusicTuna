@@ -1,9 +1,9 @@
-import { onBeforeUnmount, ref, shallowRef } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { estimatePitch, inputLevel, PitchTracker } from '../lib/pitch.js'
 
 // Mesaje pentru erorile reale pe care le dă getUserMedia.
 function describeError(error) {
-  switch (error?.name) {
+  switch (error.name) {
     case 'NotAllowedError':
     case 'SecurityError':
       return 'Accesul la microfon a fost refuzat. Permite-l din setările browserului și încearcă din nou.'
@@ -23,7 +23,7 @@ function describeError(error) {
 export function useTuner() {
   const status = ref('idle') // idle | starting | listening | error
   const error = ref('')
-  const reading = shallowRef(null) // { frequency, periodicity, rms }
+  const reading = ref(null) // { frequency, periodicity, rms }
   const holding = ref(false)
   // Nivelul microfonului, 0–1. Scade treptat, ca indicatorul să nu pâlpâie între cadre.
   const level = ref(0)
@@ -50,7 +50,7 @@ export function useTuner() {
   async function start() {
     if (status.value === 'listening' || status.value === 'starting') return
     error.value = ''
-    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+    if (!navigator.mediaDevices || !window.AudioContext) {
       status.value = 'error'
       error.value = 'Browserul nu permite accesul la microfon. Deschide aplicația prin HTTPS sau localhost.'
       return
@@ -88,9 +88,12 @@ export function useTuner() {
   // Oprește tot: bucla de analiză, pistele microfonului și contextul audio.
   function release() {
     cancelAnimationFrame(frame)
-    stream?.getTracks().forEach((track) => track.stop())
-    context?.close()
-    stream = context = analyser = buffer = null
+    if (stream) stream.getTracks().forEach((track) => track.stop())
+    if (context) context.close()
+    stream = null
+    context = null
+    analyser = null
+    buffer = null
     tracker.reset()
     reading.value = null
     holding.value = false

@@ -38,7 +38,7 @@ lista oficială de pachete este `package-lock.json`.
 |---|---|
 | `src/views/` | câte un fișier pentru fiecare ecran (rută) |
 | `src/components/` | componente refolosibile, cu props și emits |
-| `src/composables/` | stare și efecte: `useAuth`, `useSongs`, `useTuner`, `useMetronome`, `useConfirm`, `usePersistentRef` |
+| `src/composables/` | stare și efecte: `useAuth`, `useSongs`, `useTuner`, `useMetronome`, `usePersistentRef` |
 | `src/lib/` | logică pură, fără Vue: `auth.js`, `pitch.js`, `theory.js`, `songs.js`, `storage.js` |
 | `src/assets/fonts/` | Edwin și Atkinson Hyperlegible Next, cu licența OFL; fișierele Edwin rămân nemodificate |
 | `src/router.js` | rutele, cu `name`, `meta.title` și `meta.requiresAuth` / `meta.requiresAdmin` |
@@ -71,4 +71,5 @@ lista oficială de pachete este `package-lock.json`.
 - Conturile sunt locale: adminul vede doar cântările trimise din același browser, iar localStorage poate fi modificat
   de oricine are acces la browser. Nu prezenta conturile ca securitate reală.
 - Acuratețea și latența acordorului nu au fost măsurate cu o chitară reală; testele folosesc semnale sintetice.
-- Vocabularul de acorduri e definit în `src/lib/theory.js` (`SUFFIX_RE`). Simbolurile nesuportate sunt respinse la salvare.
+- Vocabularul de acorduri e lista `CHORD_SUFFIXES` din `src/lib/theory.js`. Simbolurile nesuportate sunt respinse la salvare.
+- Parolele conturilor stau necriptate în localStorage (conturile sunt demonstrative).

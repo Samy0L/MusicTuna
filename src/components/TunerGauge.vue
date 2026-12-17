@@ -25,12 +25,17 @@ function arc(from, to, radius) {
 }
 
 // O gradație la fiecare 2 cenți; cele de 10 sunt mai lungi, iar zero e cea mai lungă.
-const ticks = Array.from({ length: 51 }, (_, i) => {
-  const cents = -50 + i * 2
+const ticks = []
+for (let cents = -50; cents <= 50; cents += 2) {
   const major = cents % 10 === 0
-  const [inner, outer] = cents === 0 ? [BASE - 4, BASE + 16] : major ? [BASE, BASE + 11] : [BASE, BASE + 6]
-  return { cents, major, from: point(cents, inner), to: point(cents, outer) }
-})
+  let inner = BASE
+  let outer = major ? BASE + 11 : BASE + 6
+  if (cents === 0) {
+    inner = BASE - 4
+    outer = BASE + 16
+  }
+  ticks.push({ cents, major, from: point(cents, inner), to: point(cents, outer) })
+}
 
 // Etichetele folosesc semnul minus tipografic.
 const labels = [-50, -25, 0, 25, 50].map((cents) => ({

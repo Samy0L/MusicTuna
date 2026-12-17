@@ -8,7 +8,7 @@ flowchart TD
     Router --> Views["src/views/*View.vue<br/>câte unul pe rută"]
     Views --> Components["src/components/*.vue<br/>props ↓ · emits ↑"]
     Router -. "beforeEach: requiresAuth / requiresAdmin" .-> Composables
-    Views --> Composables["src/composables/<br/>useAuth · useSongs · useTuner · useMetronome · useConfirm · usePersistentRef"]
+    Views --> Composables["src/composables/<br/>useAuth · useSongs · useTuner · useMetronome · usePersistentRef"]
     Composables --> Lib["src/lib/<br/>auth.js · pitch.js · theory.js · songs.js · storage.js"]
     Components --> Lib
     Composables --> Mic[("Microfon<br/>Web Audio API")]
@@ -20,9 +20,9 @@ flowchart TD
 - **`src/composables/`**: stare reactivă și efecte (microfon, sunet, salvare, sesiune). `useSongs` și `useAuth` țin
   starea la nivel de modul, deci toate ecranele, meniul și routerul văd aceleași date fără Pinia.
 - **`src/components/`**: blocuri care se repetă. Primesc date prin **props** și anunță acțiunile prin **emits**.
-- **`useConfirm` + `ConfirmDialog`**: confirmările (ștergere, respingere, plecare cu text nesalvat) trec prin dialogul
-  aplicației, nu prin `window.confirm`. `confirm({ title, message, confirmLabel })` întoarce o promisiune cu `true` sau
-  `false`; dialogul e montat o singură dată, în `App.vue`.
+- **`ConfirmDialog`**: confirmările (ștergere, respingere, plecare cu text nesalvat) trec prin dialogul aplicației, nu
+  prin `window.confirm`. Ecranul ține un `ref` (de ex. `askDelete`), afișează dialogul cu `v-if` și face acțiunea
+  la `@confirm`; la `@cancel` doar ascunde dialogul.
 - **`src/views/`**: un fișier pentru fiecare ecran. Leagă composables de componente.
 
 ## Ecrane și rute
@@ -35,11 +35,11 @@ flowchart TD
 | Cântare | `/cantari/:id` (`props: true`) | `SongView.vue` | [cantare](machete/cantare.excalidraw) |
 | Instrumente | `/instrumente` | `ToolsView.vue` | [instrumente](machete/instrumente.excalidraw) |
 | Metronom | `/instrumente/metronom` | `MetronomeView.vue` | [metronom](machete/metronom.excalidraw) |
-| Autentificare | `/autentificare` (`?inapoi=` → prop `redirect`) | `LoginView.vue` | [autentificare](machete/autentificare.excalidraw) |
+| Autentificare | `/autentificare` (`?inapoi=` citit cu `useRoute()`) | `LoginView.vue` | [autentificare](machete/autentificare.excalidraw) |
 | Aprobări | `/admin` (doar admin) | `AdminView.vue` | [admin](machete/admin.excalidraw) |
 | Pagină negăsită | orice altă adresă | `NotFoundView.vue` | — |
 
-Toate ecranele, în afară de acordor, se încarcă la cerere (`() => import(...)`), deci Vite le pune în fișiere JS separate.
+Ecranele sunt importate direct la începutul lui `router.js`, ca orice componentă. Vite le pune într-un singur fișier JS.
 `router.afterEach` scrie `meta.title` în titlul tabului. `router.beforeEach` verifică `meta.requiresAuth` și
 `meta.requiresAdmin`: fără contul potrivit, trimite la `/autentificare?inapoi=<ruta cerută>`.
 
@@ -56,8 +56,11 @@ Toate ecranele, în afară de acordor, se încarcă la cerere (`() => import(...
   refuză orice cont care nu e admin.
 - O cântare `pending` sau `rejected` o văd doar autorul și adminul. Cântările salvate înainte de conturi nu au
   status și contează ca publicate (fără autor, deci doar adminul le poate șterge).
-- Parolele: PBKDF2-SHA-256, 100 000 de iterații, sare aleatoare pe cont (Web Crypto, fără dependențe). Contul de admin
-  are în cod doar sarea și hash-ul. `isStoredAccount` respinge orice cont salvat cu rolul `admin`.
+- Login: `checkLogin()` caută contul după email și compară parola direct, ca în exemplul de la curs. Contul de admin
+  (`admin@gmail.com` / `1234`) e o constantă în `src/lib/auth.js`; înregistrarea dă doar rolul `user` și refuză
+  emailul adminului.
+- Parolele stau necriptate în localStorage, iar formularul „Cont nou” spune asta. Cine are acces la browser poate
+  citi parolele sau se poate face admin modificând localStorage: conturile arată rolurile, nu protejează nimic.
 - Meniul are mereu 4 intrări: a patra e „Cont” sau, pentru admin, „Aprobări” cu numărul cântărilor care așteaptă.
 
 ## Componente
@@ -77,7 +80,7 @@ Toate ecranele, în afară de acordor, se încarcă la cerere (`() => import(...
 | `TunerGauge` | `cents`, `inTune` | — | Acordor |
 | `AppNav` | `items` (cu `badge` opțional) | — | App |
 | `AppIcon` | `name`, `size`, `filled` | — | peste tot |
-| `ConfirmDialog` | `open`, `title`, `message`, `confirmLabel`, `cancelLabel`, `tone` | `confirm`, `cancel` | App (prin `useConfirm`) |
+| `ConfirmDialog` | `title`, `message`, `confirmLabel`, `cancelLabel`, `tone` | `confirm`, `cancel` | Cântare, Cântare nouă, Aprobări (cu `v-if`) |
 
 ## Fluxul acordorului
 
@@ -104,15 +107,17 @@ schimbă niciodată; tonalitatea de citire se salvează separat, pentru fiecare 
 | Cheie | Conținut |
 |---|---|
 | `musictuna.songs.v1` | cântările adăugate `{ id, title, key, text, demo: false, status, authorEmail, authorName, createdAt, reviewedAt? }` |
-| `musictuna.accounts.v1` | conturile de utilizator `{ id, name, email, role: 'user', salt, passwordHash, createdAt }` |
-| `musictuna.session.v1` | `{ email }` al contului conectat sau `null` |
+| `musictuna.accounts.v2` | conturile de utilizator `{ name, email, password, role: 'user' }` |
+| `musictuna.session.v2` | emailul contului conectat sau `null` |
 | `musictuna.favorites.v1` | lista de id-uri favorite |
 | `musictuna.readingKeys.v1` | `{ [id]: tonalitate }` pentru citire |
 | `musictuna.a4`, `musictuna.tuning` | calibrarea și acordajul acordorului |
 | `musictuna.showChords`, `musictuna.textSize` | preferințele de citire |
 | `musictuna.bpm`, `musictuna.beatsPerBar` | setările metronomului |
 
-Valorile corupte sau invalide sunt ignorate la citire și se folosesc valorile implicite.
+Dacă textul salvat nu e JSON valid, se folosesc valorile implicite. Forma datelor nu se mai verifică la citire: localStorage
+e scris doar de aplicație. Cheile `v2` ale conturilor au înlocuit `v1`, unde parolele erau salvate ca hash; conturile
+vechi nu mai sunt citite.
 
 ## Identitate vizuală
 
@@ -203,3 +208,5 @@ Focusul de la tastatură e un contur de 2 px în `accent`, pe toate elementele i
 | `createWebHistory` + `404.html` | Adrese curate (`/cantari/nou`) atât pe Pages, cât și în nginx. |
 | `AnalyserNode` în loc de `AudioWorklet` | E mai simplu. 4096 de eșantioane la fiecare cadru de animație sunt suficiente pentru acordaj. |
 | JavaScript, nu TypeScript | Mai puțină configurare pentru un proiect de curs. Contractele sunt documentate în props și JSDoc. |
+| Cod la nivelul cursului | Ecranele și componentele folosesc construcțiile Vue de bază (`ref`, `computed`, `watch`, `v-model`, `v-if`, `v-for`, props și emits) și Vue Router, fără promisiuni proprii, `nextTick` sau `useTemplateRef`. Rămân mai grele doar părțile fără de care funcția nu merge: algoritmul YIN din `src/lib/pitch.js`, transpunerea pe trepte din `src/lib/theory.js` și accesul la microfon și sunet din `useTuner` și `useMetronome`. |
+| Metronom cu `setInterval` | Codul e scurt și ușor de explicat: la fiecare bătaie se cântă un clic. Limita: `setInterval` poate întârzia câteva milisecunde dacă pagina e ocupată, iar în fundal browserul îl încetinește. |

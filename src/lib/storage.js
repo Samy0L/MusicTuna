@@ -2,24 +2,22 @@
 
 const PREFIX = 'musictuna.'
 
-/** Citește o valoare JSON; dacă lipsește, e coruptă sau nu trece validarea, întoarce `fallback`. */
-export function loadJson(key, fallback, isValid = () => true) {
+/** Citește o valoare salvată ca JSON. Dacă lipsește sau textul e stricat, întoarce `fallback`. */
+export function loadJson(key, fallback) {
   try {
     const raw = localStorage.getItem(PREFIX + key)
     if (raw === null) return fallback
-    const value = JSON.parse(raw)
-    return isValid(value) ? value : fallback
+    return JSON.parse(raw)
   } catch {
     return fallback
   }
 }
 
-/** Salvează o valoare JSON. Întoarce false dacă browserul refuză (spațiu plin, mod privat). */
+/** Salvează o valoare ca JSON. Dacă browserul refuză (spațiu plin, mod privat), nu se întâmplă nimic. */
 export function saveJson(key, value) {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value))
-    return true
   } catch {
-    return false
+    // Datele rămân doar până închizi pagina.
   }
 }

@@ -1,14 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import AppNav from './components/AppNav.vue'
-import ConfirmDialog from './components/ConfirmDialog.vue'
 import { useAuth } from './composables/useAuth.js'
-import { useConfirm } from './composables/useConfirm.js'
 import { useSongs } from './composables/useSongs.js'
 
 const { isAdmin } = useAuth()
 const { pendingSongs } = useSongs()
-const { request, answer } = useConfirm()
 
 // A patra intrare depinde de rol: „Cont” pentru vizitator și utilizator, „Aprobări” pentru admin
 // (cu numărul de cântări care așteaptă). Pe mobil rămân 4 butoane.
@@ -37,15 +34,5 @@ const navItems = computed(() => [
         <RouterView />
       </div>
     </main>
-    <ConfirmDialog
-      :open="Boolean(request)"
-      :title="request?.title ?? ''"
-      :message="request?.message ?? ''"
-      :confirm-label="request?.confirmLabel"
-      :cancel-label="request?.cancelLabel"
-      :tone="request?.tone"
-      @confirm="answer(true)"
-      @cancel="answer(false)"
-    />
   </div>
 </template>

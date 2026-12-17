@@ -3,7 +3,6 @@ import {
   canDeleteSong,
   createSong,
   DEMO_SONGS,
-  isStoredSong,
   pendingSongs as pendingOf,
   visibleSongs,
 } from '../lib/songs.js'
@@ -11,10 +10,10 @@ import { loadJson, saveJson } from '../lib/storage.js'
 import { useAuth } from './useAuth.js'
 
 // Starea e definită o singură dată, la nivel de modul: toate ecranele văd aceleași date.
-const userSongs = ref(loadJson('songs.v1', [], (v) => Array.isArray(v) && v.every(isStoredSong)))
-const favorites = ref(loadJson('favorites.v1', [], (v) => Array.isArray(v)))
+const userSongs = ref(loadJson('songs.v1', []))
+const favorites = ref(loadJson('favorites.v1', []))
 // Tonalitatea în care citești fiecare cântare (originalul nu se modifică niciodată).
-const readingKeys = ref(loadJson('readingKeys.v1', {}, (v) => v !== null && typeof v === 'object'))
+const readingKeys = ref(loadJson('readingKeys.v1', {}))
 
 watch(userSongs, (value) => saveJson('songs.v1', value), { deep: true })
 watch(favorites, (value) => saveJson('favorites.v1', value), { deep: true })

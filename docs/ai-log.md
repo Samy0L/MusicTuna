@@ -419,6 +419,49 @@ agentul îl folosește singur; apoi cer ceva fără legătură cu designul și v
 
 ---
 
+## 2026-12-17: Codul adus la nivelul cursului
+
+**Cerere:** „Asta e nivelul la care suntem la curs [repo-ul Task-list2]. Modifică și nu trece de nivelul de la curs cu
+dificultatea codului unde e posibil. Nu face commit după ce gătești.”
+**Ce a făcut agentul:** a comparat codul cu Task-list2 (`ref`, `v-model`, `v-if`, `v-for`, `@click`,
+`onMounted`, login prin comparație directă) și a simplificat fără să scoată funcții din aplicație:
+- conturi: fără PBKDF2, Web Crypto și `async`. `checkLogin()` compară parola direct, ca în exemplul de la curs; parola
+  stă necriptată, iar formularul „Cont nou” spune asta. Cheile au devenit `accounts.v2` și `session.v2` (sesiunea e
+  doar emailul); conturile vechi, cu hash, nu mai sunt citite;
+- confirmări: `useConfirm` (promisiune la nivel de modul) a fost șters. Fiecare ecran ține un `ref` și afișează
+  `ConfirmDialog` cu `v-if`; dialogul se deschide în `onMounted` și emite `confirm`/`cancel`. Garda din
+  „Cântare nouă” oprește plecarea și ține adresa într-un `ref` până răspunzi;
+- router: ecranele sunt importate direct (fără `() => import()`), `?inapoi=` se citește cu `useRoute()`, garda e
+  scrisă cu două `if`-uri;
+- stocare: `loadJson` și `usePersistentRef` nu mai primesc funcții de validare; au dispărut `isStoredSong` și
+  `isStoredAccount`;
+- construcții Vue: `shallowRef` → `ref`; `useTemplateRef` și `nextTick` → `ref(null)` și `setRangeText` la
+  inserarea acordului; `computed` cu `get`/`set` → `:model-value` + `@update:model-value`; `async` scos din
+  Aprobări și Autentificare;
+- metronom: `setInterval` cu durata unei bătăi, în locul programării cu 100 ms în avans pe ceasul plăcii audio;
+- `theory.js`: lista `CHORD_SUFFIXES` în locul expresiei regulate `SUFFIX_RE`, `split` în locul lui `matchAll`,
+  un tablou în locul lui `Set`; `pitch.js`: un tablou în locul lui `Map`; bucle `for` și `if`-uri în locul
+  lui `Array.from` și al obiectului indexat din TunerGauge și TunerView.
+Au rămas mai grele, pentru că altfel funcția nu merge: algoritmul YIN și `PitchTracker` (`pitch.js`), transpunerea
+pe trepte (`theory.js`) și accesul la microfon din `useTuner`. Docs actualizate: `arhitectura.md`, `prezentare.md`,
+README, `AGENTS.md`, skill-ul `ecran-nou`.
+**Verificare (agent):** `npm run check` trece: structură, ESLint, 114 teste Vitest (au dispărut 5 teste pentru codul
+șters și s-au adăugat 2: garda de plecare din „Cântare nouă” și respingerea din Aprobări), build. În Chromium, la 375 și
+1280 px: cont nou, login admin greșit și corect, acordul inserat la cursor („Vine [G]ziua”, cursorul după acord),
+dialogul modal real (`:modal`, focus pe „Continuă să scrii”), Escape și clicul pe fundal închid dialogul, respingerea
+din Aprobări, metronomul la 90 BPM cu bătăi la 663–669 ms (ținta 666,7 ms). Fără erori în consolă.
+**Verificare (eu):** _(completează)_
+**Rămâne deschis:**
+- conturile create înainte de această schimbare nu mai merg; trebuie create din nou;
+- sufixele de acord care nu sunt în `CHORD_SUFFIXES` (ex. `Cmin`, `C-`, `CΔ7`) nu mai sunt acceptate la salvare,
+  iar într-o cântare veche nu se mai transpun;
+- metronomul: de ascultat la tempo mare (200 BPM sau mai mult) dacă bătăile se aud egale;
+- după „Renunță” în dialog, focusul nu se mai întoarce pe butonul care l-a deschis.
+- În timpul lucrului, `tests/views.test.js` a dispărut o dată de pe disc, fără o comandă care să-l șteargă (probabil
+  antivirusul, după o eroare „UNKNOWN … open”). A fost refăcut din git, cu modificările aplicate din nou.
+
+---
+
 ## Șablon pentru intrările următoare
 
 ```markdown

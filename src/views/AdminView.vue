@@ -1,19 +1,18 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import ApprovalCard from '../components/ApprovalCard.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { useAuth } from '../composables/useAuth.js'
-import { useConfirm } from '../composables/useConfirm.js'
 import { useSongs } from '../composables/useSongs.js'
 import { songCountLabel } from '../lib/songs.js'
 
 // Ecran doar pentru admin (meta.requiresAdmin în router): cântările trimise de utilizatori, în ordinea sosirii.
 const router = useRouter()
 const { currentUser, logout } = useAuth()
-const { confirm } = useConfirm()
 const { pendingSongs, approveSong, rejectSong } = useSongs()
 
 const queue = computed(() => [...pendingSongs.value].reverse())
@@ -29,20 +28,21 @@ function openSong(id) {
   router.push({ name: 'cantare', params: { id } })
 }
 
-async function reject(id) {
-  const song = pendingSongs.value.find((s) => s.id === id)
-  const ok = await confirm({
-    title: `Respingi „${song.title}”?`,
-    message: 'Autorul o va vedea marcată „Respinsă”. O poți aproba mai târziu din pagina cântării.',
-    confirmLabel: 'Respinge',
-  })
-  if (ok) rejectSong(id)
+// Cântarea pentru care e deschis dialogul „Respingi?” (null = dialog închis).
+const rejecting = ref(null)
+
+function askReject(id) {
+  rejecting.value = pendingSongs.value.find((s) => s.id === id)
 }
 
-// Întâi plecăm de pe ecran, apoi ștergem sesiunea: ecranul de admin nu se mai redesenează fără utilizator.
-async function signOut() {
-  await router.push({ name: 'cantari' })
+function confirmReject() {
+  rejectSong(rejecting.value.id)
+  rejecting.value = null
+}
+
+function signOut() {
   logout()
+  router.push({ name: 'cantari' })
 }
 </script>
 
@@ -90,7 +90,7 @@ async function signOut() {
         :song="song"
         @open="openSong"
         @approve="approveSong"
-        @reject="reject"
+        @reject="askReject"
       />
     </li>
   </ul>
@@ -101,5 +101,14 @@ async function signOut() {
     message="Cântările adăugate de utilizatori apar aici până le aprobi sau le respingi."
     action-label="Vezi cântările"
     @action="router.push({ name: 'cantari' })"
+  />
+
+  <ConfirmDialog
+    v-if="rejecting"
+    :title="`Respingi „${rejecting.title}”?`"
+    message="Autorul o va vedea marcată „Respinsă”. O poți aproba mai târziu din pagina cântării."
+    confirm-label="Respinge"
+    @confirm="confirmReject"
+    @cancel="rejecting = null"
   />
 </template>

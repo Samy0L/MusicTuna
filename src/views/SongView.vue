@@ -4,11 +4,11 @@ import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import ChipGroup from '../components/ChipGroup.vue'
 import ChordSheet from '../components/ChordSheet.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import KeyPicker from '../components/KeyPicker.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { useAuth } from '../composables/useAuth.js'
-import { useConfirm } from '../composables/useConfirm.js'
 import { usePersistentRef } from '../composables/usePersistentRef.js'
 import { useSongs } from '../composables/useSongs.js'
 import { canDeleteSong, songOrigin, songStatus } from '../lib/songs.js'
@@ -20,7 +20,6 @@ const props = defineProps({
 
 const router = useRouter()
 const { currentUser, isAdmin } = useAuth()
-const { confirm } = useConfirm()
 const { getSong, isFavorite, toggleFavorite, readingKey, setReadingKey, removeSong, approveSong, rejectSong } =
   useSongs()
 
@@ -47,45 +46,40 @@ const statusMessage = computed(() => {
 })
 
 // Tonalitatea de citire se salvează separat; textul original al cântării nu se schimbă.
-const currentKey = computed({
-  get() {
-    const saved = readingKey(props.id)
-    return saved && isMinorKey(saved) === isMinorKey(song.value.key) ? saved : song.value.key
-  },
-  set(key) {
-    setReadingKey(props.id, key === song.value.key ? null : key)
-  },
+// O tonalitate salvată din celălalt mod (minor pentru o cântare în major) nu se folosește.
+const currentKey = computed(() => {
+  const saved = readingKey(props.id)
+  if (saved && isMinorKey(saved) === isMinorKey(song.value.key)) return saved
+  return song.value.key
 })
+
+function changeKey(key) {
+  setReadingKey(props.id, key === song.value.key ? null : key)
+}
 
 const lines = computed(() => transposeLines(parseChart(song.value.text), song.value.key, currentKey.value))
 
-const showChords = usePersistentRef('showChords', true, (v) => typeof v === 'boolean')
-const size = usePersistentRef('textSize', 'md', (v) => ['sm', 'md', 'lg'].includes(v))
+const showChords = usePersistentRef('showChords', true)
+const size = usePersistentRef('textSize', 'md')
 const sizes = ref([
   { value: 'sm', label: 'Mic' },
   { value: 'md', label: 'Mediu' },
   { value: 'lg', label: 'Mare' },
 ])
 
-async function remove() {
-  const title = song.value.title
-  const ok = await confirm({
-    title: `Ștergi „${title}”?`,
-    message: 'Cântarea dispare din acest browser. Acțiunea nu poate fi anulată.',
-    confirmLabel: 'Șterge',
-  })
-  if (!ok) return
+// Dialogurile de confirmare, afișate cu v-if.
+const askDelete = ref(false)
+const askReject = ref(false)
+
+function remove() {
+  askDelete.value = false
   removeSong(props.id)
   router.push({ name: 'cantari' })
 }
 
-async function reject() {
-  const ok = await confirm({
-    title: `Respingi „${song.value.title}”?`,
-    message: 'Autorul o va vedea marcată „Respinsă”. O poți aproba mai târziu.',
-    confirmLabel: 'Respinge',
-  })
-  if (ok) rejectSong(props.id)
+function reject() {
+  askReject.value = false
+  rejectSong(props.id)
 }
 </script>
 
@@ -119,7 +113,7 @@ async function reject() {
           class="btn-icon hover:text-danger"
           aria-label="Șterge cântarea"
           data-tip="Șterge"
-          @click="remove"
+          @click="askDelete = true"
         >
           <AppIcon
             name="trash"
@@ -150,7 +144,7 @@ async function reject() {
           v-if="status === 'pending'"
           type="button"
           class="btn-secondary flex-1 hover:border-danger hover:text-danger sm:flex-none"
-          @click="reject"
+          @click="askReject = true"
         >
           Respinge
         </button>
@@ -177,15 +171,16 @@ async function reject() {
         <div>
           <span class="label max-lg:sr-only">Tonalitate de citire</span>
           <KeyPicker
-            v-model="currentKey"
+            :model-value="currentKey"
             :original-key="song.key"
             label="Tonalitatea de citire"
+            @update:model-value="changeKey"
           />
           <button
             v-if="currentKey !== song.key"
             type="button"
             class="mt-2 inline-flex h-8 items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-strong"
-            @click="currentKey = song.key"
+            @click="changeKey(song.key)"
           >
             <AppIcon
               name="reset"
@@ -222,6 +217,23 @@ async function reject() {
         />
       </article>
     </div>
+
+    <ConfirmDialog
+      v-if="askDelete"
+      :title="`Ștergi „${song.title}”?`"
+      message="Cântarea dispare din acest browser. Acțiunea nu poate fi anulată."
+      confirm-label="Șterge"
+      @confirm="remove"
+      @cancel="askDelete = false"
+    />
+    <ConfirmDialog
+      v-if="askReject"
+      :title="`Respingi „${song.title}”?`"
+      message="Autorul o va vedea marcată „Respinsă”. O poți aproba mai târziu."
+      confirm-label="Respinge"
+      @confirm="reject"
+      @cancel="askReject = false"
+    />
   </template>
 
   <EmptyState

@@ -20,8 +20,8 @@ Statusul de mai jos reflectă repo-ul la data de 17 decembrie 2026. „Verificat
 | `v-model` în formularul de login | `LoginView.vue`: email, parolă, nume (`input`) și modul „Intră în cont” / „Cont nou” (`ChipGroup`) |
 | `v-model` pe componentă proprie | `SearchInput`, `ChipGroup`, `KeyPicker`: prop `modelValue` + `emit('update:modelValue', …)` |
 | `v-for` dintr-un `ref` | `ToolsView.vue`: `v-for="tool in tools"`, unde `tools = ref([...])`; `SongsView.vue`: `v-for="song in visible"` (computed din ref-urile `query`, `filter`, `songs`) |
-| `v-if` | `SongsView.vue`: lista sau `EmptyState`; `TunerView.vue`: eroarea de microfon, „Acordat”; `SongView.vue`: „Revino la C”, coșul doar la cântările tale |
-| Evenimente | `@click` pe Start/Stop; `@submit.prevent="save"`; evenimente proprii: `@open`, `@toggle-favorite`, `@select`, `@action` |
+| `v-if` | `SongsView.vue`: lista sau `EmptyState`; `TunerView.vue`: eroarea de microfon, „Acordat”; `SongView.vue`: „Revino la C”, coșul doar la cântările tale, dialogul `<ConfirmDialog v-if="askDelete">` |
+| Evenimente | `@click` pe Start/Stop; `@submit.prevent="save"`; evenimente proprii: `@open`, `@toggle-favorite`, `@select`, `@action`, `@confirm`/`@cancel` din `ConfirmDialog` |
 
 ## GitHub și Pages
 

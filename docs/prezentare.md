@@ -89,8 +89,9 @@ fișierul și explică cu cuvintele tale: se punctează doar ce poți explica.
 2. **Machetele (1 p).** Deschide `docs/machete/cantari.excalidraw`, apoi ecranul real. Arată cele două cadre și notele
    cu componentele.
 3. **Ecranele și rutele (2 p).** Treci prin meniu și arată că adresa se schimbă. În `src/router.js`, fiecare ecran are
-   ruta lui. `/cantari/:id` primește id-ul ca prop (`props: true`). Ecranele se încarcă la cerere, adică fiecare e un
-   fișier separat, descărcat când intri pe el. Micșorează fereastra: pe telefon meniul stă jos, pe desktop în stânga.
+   ruta lui. `/cantari/:id` primește id-ul ca prop (`props: true`). Ecranele care cer cont au `meta.requiresAuth`,
+   iar `router.beforeEach` te trimite la autentificare. Micșorează fereastra: pe telefon meniul stă jos, pe desktop
+   în stânga.
 4. **Reactivitate (1,5 p).** Pe ecranul Cântări, scrii în căutare și lista se schimbă singură.
    - `v-model="query"` pe `SearchInput` leagă câmpul de variabilă.
    - `visible` e un `computed`: se recalculează din căutare, filtru și favorite.
@@ -130,11 +131,15 @@ fișierul și explică cu cuvintele tale: se punctează doar ce poți explica.
   Router citește adresa în browser. În Docker face același lucru `nginx.conf`.
 - **Cum ai testat acordorul fără chitară?** Cu semnale generate în `tests/pitch.test.js`. Spune clar că asta nu
   înlocuiește proba cu o chitară.
-- **Cât de sigure sunt conturile?** Nu sunt securitate reală: totul stă în browser, fără server. Parolele sunt salvate
-  ca hash (PBKDF2), nu în clar, dar oricine are acces la browser poate modifica datele. Conturile reale ar avea nevoie
-  de un server.
+- **Cât de sigure sunt conturile?** Nu sunt securitate reală: totul stă în browser, fără server. Parola se compară
+  direct, ca la curs, și stă necriptată în localStorage; formularul „Cont nou” spune asta. Conturile reale ar avea
+  nevoie de un server.
+- **Ce parte din cod trece de nivelul cursului?** Detecția notei (algoritmul YIN din `src/lib/pitch.js`), transpunerea
+  care păstrează scrierea acordurilor (`src/lib/theory.js`) și accesul la microfon și sunet (Web Audio, în
+  `useTuner` și `useMetronome`). Ecranele și componentele folosesc construcțiile Vue de bază: `ref`, `computed`,
+  `watch`, `v-model`, `v-if`, `v-for`, props și emits, plus Vue Router.
 - **Ce verifică `npm run check`?** Că fiecare rută are machetă și că există componentele și documentația cerute, apoi
-  ESLint, cele 117 teste Vitest și build-ul.
+  ESLint, cele 114 teste Vitest și build-ul.
 - **De unde vin culorile și fonturile?** Culorile sunt definite o singură dată, în `src/style.css`. Fonturile sunt
   fișiere din `src/assets/fonts/`; nu se descarcă de pe internet.
 

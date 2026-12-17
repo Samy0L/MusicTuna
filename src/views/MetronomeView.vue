@@ -10,8 +10,8 @@ const MIN_BPM = 40
 const MAX_BPM = 220
 const clampBpm = (value) => Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(value)))
 
-const bpm = usePersistentRef('bpm', 90, (v) => Number.isInteger(v) && v >= MIN_BPM && v <= MAX_BPM)
-const beatsPerBar = usePersistentRef('beatsPerBar', 4, (v) => [2, 3, 4, 6].includes(v))
+const bpm = usePersistentRef('bpm', 90)
+const beatsPerBar = usePersistentRef('beatsPerBar', 4)
 const meters = ref([
   { value: 2, label: '2/4' },
   { value: 3, label: '3/4' },

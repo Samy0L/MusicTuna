@@ -20,13 +20,13 @@ import {
 
 const A4_MIN = 430
 const A4_MAX = 450
-const a4 = usePersistentRef('a4', 440, (v) => Number.isInteger(v) && v >= A4_MIN && v <= A4_MAX)
-const tuningId = usePersistentRef('tuning', 'standard', (id) => TUNINGS.some((t) => t.id === id))
+const a4 = usePersistentRef('a4', 440)
+const tuningId = usePersistentRef('tuning', 'standard')
 const selected = ref(null) // numărul coardei alese manual; null = Auto
 
 const { status, error, reading, holding, level, start, stop } = useTuner()
 
-const tuning = computed(() => TUNINGS.find((t) => t.id === tuningId.value))
+const tuning = computed(() => TUNINGS.find((t) => t.id === tuningId.value) ?? TUNINGS[0])
 
 // Coardele, de la 6 (cea mai groasă) la 1, cu frecvența țintă calculată din La4.
 const strings = computed(() =>
@@ -63,15 +63,12 @@ const hint = computed(() => {
   return 'Pornește microfonul ca să acordezi.'
 })
 
-const micStatus = computed(
-  () =>
-    ({
-      idle: 'Microfon oprit',
-      starting: 'Se cere accesul la microfon…',
-      listening: 'Microfon pornit',
-      error: 'Microfon indisponibil',
-    })[status.value],
-)
+const micStatus = computed(() => {
+  if (status.value === 'starting') return 'Se cere accesul la microfon…'
+  if (status.value === 'listening') return 'Microfon pornit'
+  if (status.value === 'error') return 'Microfon indisponibil'
+  return 'Microfon oprit'
+})
 
 // Indicatorul de nivel: 16 segmente; ultimele două (peste -7,5 dBFS) arată că semnalul e prea tare.
 const SEGMENTS = 16

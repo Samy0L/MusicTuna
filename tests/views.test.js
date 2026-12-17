@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../src/App.vue'
 import { useAuth } from '../src/composables/useAuth.js'
+import { useSongs } from '../src/composables/useSongs.js'
 import { createAppRouter, routes } from '../src/router.js'
 
 async function renderAt(path) {
@@ -13,16 +14,6 @@ async function renderAt(path) {
   const wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()
   return { wrapper, router }
-}
-
-// Hash-ul parolei (PBKDF2) rulează în afara cozii de promisiuni Vue: așteptăm până apare rezultatul.
-async function until(predicate, timeout = 5000) {
-  const start = Date.now()
-  while (!predicate()) {
-    if (Date.now() - start > timeout) throw new Error('condiția nu s-a îndeplinit la timp')
-    await new Promise((resolve) => setTimeout(resolve, 10))
-    await flushPromises()
-  }
 }
 
 const buttonWithText = (wrapper, text) => wrapper.findAll('button').find((b) => b.text() === text)
@@ -108,7 +99,7 @@ describe('Cântări', () => {
   })
 
   it('creează o cântare nouă, validează acordurile și o deschide după salvare', async () => {
-    expect(await useAuth().register({ name: 'Test', email: 'test@exemplu.ro', password: 'parola1' })).toEqual([])
+    expect(useAuth().register({ name: 'Test', email: 'test@exemplu.ro', password: 'parola1' })).toEqual([])
     const { wrapper, router } = await renderAt('/cantari/nou')
     await wrapper.find('textarea').setValue('[C]Primul [Hm]vers')
     expect(wrapper.text()).toContain('acordul „Hm” nu e recunoscut')
@@ -159,7 +150,6 @@ describe('Conturi și aprobare', () => {
     await wrapper.find('input[type="email"]').setValue('admin@gmail.com')
     await wrapper.find('input[type="password"]').setValue('0000')
     await wrapper.find('form').trigger('submit')
-    await until(() => wrapper.find('[role="alert"]').exists())
     expect(wrapper.find('[role="alert"]').text()).toBe('Email sau parolă greșită.')
     expect(router.currentRoute.value.name).toBe('autentificare')
   })
@@ -172,7 +162,8 @@ describe('Conturi și aprobare', () => {
     await wrapper.find('input[type="email"]').setValue('ana@exemplu.ro')
     await wrapper.find('input[type="password"]').setValue('parola1')
     await wrapper.find('form').trigger('submit')
-    await until(() => router.currentRoute.value.name === 'cantare-noua')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('cantare-noua')
     expect(wrapper.text()).toContain('Cântarea ajunge la admin spre aprobare.')
 
     await wrapper.find('input[type="text"]').setValue('Cântecul Anei')
@@ -195,7 +186,8 @@ describe('Conturi și aprobare', () => {
     await wrapper.find('input[type="email"]').setValue('admin@gmail.com')
     await wrapper.find('input[type="password"]').setValue('1234')
     await wrapper.find('form').trigger('submit')
-    await until(() => router.currentRoute.value.name === 'admin')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('admin')
     // Testele anterioare pot lăsa și alte cântări în așteptare: verificăm că numărul scade cu una.
     const waiting = () => Number(wrapper.find('nav').text().match(/(\d+) în așteptare/)?.[1] ?? 0)
     const before = waiting()
@@ -214,7 +206,7 @@ describe('Conturi și aprobare', () => {
   })
 
   it('cântarea adăugată de admin e publicată direct', async () => {
-    expect(await useAuth().login({ email: 'admin@gmail.com', password: '1234' })).toEqual([])
+    expect(useAuth().login({ email: 'admin@gmail.com', password: '1234' })).toEqual([])
     const { wrapper, router } = await renderAt('/cantari/nou')
     expect(wrapper.text()).toContain('Ești admin: cântarea se publică direct')
     await wrapper.find('input[type="text"]').setValue('Cântecul adminului')
@@ -230,7 +222,7 @@ describe('Conturi și aprobare', () => {
   })
 
   it('ștergerea cere confirmare în dialog: Renunță păstrează cântarea, Șterge o elimină', async () => {
-    expect(await useAuth().login({ email: 'admin@gmail.com', password: '1234' })).toEqual([])
+    expect(useAuth().login({ email: 'admin@gmail.com', password: '1234' })).toEqual([])
     const { wrapper, router } = await renderAt('/cantari/nou')
     await wrapper.find('input[type="text"]').setValue('De șters')
     await wrapper.find('textarea').setValue('[C]Un [G]vers')
@@ -240,24 +232,58 @@ describe('Conturi și aprobare', () => {
 
     const dialog = () => wrapper.find('dialog')
     await wrapper.find('[aria-label="Șterge cântarea"]').trigger('click')
-    await flushPromises()
     expect(dialog().attributes('open')).toBeDefined()
     expect(dialog().text()).toContain('Ștergi „De șters”?')
     await buttonWithText(dialog(), 'Renunță').trigger('click')
-    await flushPromises()
-    expect(dialog().attributes('open')).toBeUndefined()
+    expect(dialog().exists()).toBe(false)
     expect(router.currentRoute.value.name).toBe('cantare')
 
     await wrapper.find('[aria-label="Șterge cântarea"]').trigger('click')
-    await flushPromises()
     await buttonWithText(dialog(), 'Șterge').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('cantari')
     expect(wrapper.text()).not.toContain('De șters')
   })
 
+  it('la plecarea din Cântare nouă cu text nescris întreabă: Continuă rămâne, Renunță pleacă', async () => {
+    expect(useAuth().register({ name: 'Mara', email: 'mara@exemplu.ro', password: 'parola1' })).toEqual([])
+    const { wrapper, router } = await renderAt('/cantari/nou')
+    const dialog = () => wrapper.find('dialog')
+    await wrapper.find('input[type="text"]').setValue('Ciornă')
+    await router.push('/acordor')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('cantare-noua')
+    expect(dialog().text()).toContain('Renunți la cântare?')
+    await buttonWithText(dialog(), 'Continuă să scrii').trigger('click')
+    expect(dialog().exists()).toBe(false)
+    expect(wrapper.find('input[type="text"]').element.value).toBe('Ciornă')
+
+    await router.push('/acordor')
+    await flushPromises()
+    await buttonWithText(dialog(), 'Renunță la cântare').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('acordor')
+  })
+
+  it('adminul respinge o cântare din Aprobări doar după confirmare', async () => {
+    expect(useAuth().register({ name: 'Dan', email: 'dan@exemplu.ro', password: 'parola1' })).toEqual([])
+    useSongs().addSong({ title: 'Cântecul lui Dan', key: 'C', text: '[C]da' })
+    useAuth().logout()
+    expect(useAuth().login({ email: 'admin@gmail.com', password: '1234' })).toEqual([])
+    const { wrapper } = await renderAt('/admin')
+    const dialog = () => wrapper.find('dialog')
+    await wrapper.find('[aria-label="Respinge „Cântecul lui Dan”"]').trigger('click')
+    expect(dialog().text()).toContain('Respingi „Cântecul lui Dan”?')
+    await buttonWithText(dialog(), 'Renunță').trigger('click')
+    expect(wrapper.text()).toContain('Cântecul lui Dan')
+    await wrapper.find('[aria-label="Respinge „Cântecul lui Dan”"]').trigger('click')
+    await buttonWithText(dialog(), 'Respinge').trigger('click')
+    expect(dialog().exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Cântecul lui Dan')
+  })
+
   it('un utilizator conectat care cere Aprobări vede că pagina e doar pentru admin', async () => {
-    expect(await useAuth().register({ name: 'Ion', email: 'ion@exemplu.ro', password: 'parola1' })).toEqual([])
+    expect(useAuth().register({ name: 'Ion', email: 'ion@exemplu.ro', password: 'parola1' })).toEqual([])
     const { wrapper, router } = await renderAt('/admin')
     expect(router.currentRoute.value.name).toBe('autentificare')
     expect(wrapper.text()).toContain('Pagina cerută e doar pentru admin.')
