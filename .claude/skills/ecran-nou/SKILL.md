@@ -26,8 +26,10 @@ Un ecran este complet doar când are, în această ordine, toate elementele de m
 
 - `src/views/<Nume>View.vue`, cu `<script setup>`, începe cu `PageHeader`.
 - Refolosește componentele existente înainte să creezi altele:
-  `SearchInput`, `ChipGroup`, `KeyPicker` (cu `v-model`), `SongCard`, `ToolCard`, `StringButton`, `EmptyState` (cu emits),
-  `ChordSheet`, `TunerGauge`, `AppIcon`.
+  `SearchInput`, `ChipGroup`, `KeyPicker` (cu `v-model`), `SongCard`, `ApprovalCard`, `ToolCard`, `StringButton`,
+  `EmptyState` (cu emits), `ChordSheet`, `TunerGauge`, `AppIcon`.
+- Un ecran care cere cont primește `meta.requiresAuth: true` (sau `meta.requiresAdmin: true`) în router; garda din
+  `createAppRouter` face redirecționarea la `/autentificare?inapoi=…`. Utilizatorul curent vine din `useAuth()`.
 - Un bloc care se repetă devine componentă nouă în `src/components/`, cu `defineProps` și `defineEmits`.
   Componenta nu modifică props: trimite un eveniment, iar părintele schimbă datele.
 - Logica fără UI stă în `src/lib/` (funcții pure, testate). Starea comună stă în `src/composables/`.

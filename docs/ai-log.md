@@ -115,6 +115,56 @@ făcuți (unirea ramurii, push-ul, activarea Pages) și a trecut adresa Pages î
 
 **Rămâne deschis:** proba acordorului cu chitara, Toggl, revizuirea codului și a machetelor.
 
+## 2026-12-16: Autentificare opțională, roluri și aprobarea cântărilor
+
+**Cerere:** o pagină de login, fără să fie obligatorie pentru a folosi aplicația. Ca utilizator pot adăuga cântări. Ca
+admin (`admin@gmail.com` / `1234`) am un meniu în care aprob cântările utilizatorilor; ce adaug eu ca admin se publică
+direct. Fără commit la final.
+**Ce a făcut agentul:**
+
+- `src/lib/auth.js` (nou): validare, hash de parolă PBKDF2 prin Web Crypto (fără dependențe noi), contul fix de admin
+  (în cod stă doar hash-ul), `safeRedirect` pentru `?inapoi=`.
+- `src/lib/songs.js`: statusul cântării (`pending` / `approved` / `rejected`), autorul, `canViewSong`, `canDeleteSong`,
+  `visibleSongs`, `songBadge`, `songOrigin`. Cântările vechi, fără status, contează ca publicate.
+- `src/composables/useAuth.js` (nou); `useSongs` filtrează după utilizator, iar `approveSong`/`rejectSong` refuză orice
+  cont care nu e admin.
+- Router: `/autentificare` (`LoginView`, cu login, cont nou și profil) și `/admin` (`AdminView`, „Aprobări”).
+  `/cantari/nou` cere cont. Garda `beforeEach` trimite la `/autentificare?inapoi=…`.
+- Componente: `ApprovalCard` (nouă, emits `open` / `approve` / `reject`), `SongCard` cu prop `badge`, `AppNav` cu număr
+  de cântări în așteptare. Meniul are 4 intrări: „Cont” sau, pentru admin, „Aprobări”.
+- `SongView`: banner „În așteptare” / „Respinsă”, cu Aprobă / Respinge pentru admin; coșul doar pentru autor și admin.
+  `SongNewView`: mesaj despre aprobare sau publicare directă.
+- Machete: `autentificare` (3 cadre, inclusiv profilul) și `admin`. În cele 6 machete vechi a adăugat „Cont” în meniu
+  și note despre etichete și bannere. SVG-urile au fost generate cu același tip de redare ca cele existente: pe cele
+  6 vechi, nemodificate, rezultatul era identic byte cu byte cu SVG-urile din repo.
+- `scripts/check-structure.mjs`: numele de rute fără duplicate (redirecționarea `{ name: 'autentificare' }` era
+  numărată ca ecran).
+- Documentație: README, AGENTS.md, `arhitectura.md`, `cerinte.md`, `prezentare.md`, skill-ul `ecran-nou`; capturi noi
+  la 375 și 1280 px pentru Autentificare și Aprobări.
+
+**Verificare (agent):**
+
+- `npm run check`: structură (8 ecrane, toate cu machetă), ESLint, Vitest, build: toate trec.
+- Teste noi: `tests/auth.test.js` (validare, hash, contul de admin, redirecționare sigură), permisiunile din
+  `tests/songs.test.js`, `ApprovalCard` și eticheta `SongCard` în `tests/components.test.js`, iar în `tests/views.test.js`:
+  vizitator redirecționat, parolă greșită, fluxul complet utilizator → admin → vizitator, cântarea adminului publicată
+  direct, utilizator fără drept pe `/admin`.
+- În Chromium (Playwright, `npm run dev`): cont nou, cântare trimisă, login `admin@gmail.com` / `1234`, Aprobă. Contul
+  salvat are doar sare și hash, nu parola. Fără scroll orizontal la 375 px pe `/autentificare`, `/admin`, `/cantari`,
+  `/cantari/nou`. A corectat un spațiu lipsă după „În așteptare.” în banner.
+- Machetele: câmpurile elementelor, id-urile unice și ordinea cadrelor verificate față de machetele originale.
+  Nu au fost deschise în excalidraw.com.
+
+**Am respins / corectat:** _(completează)_
+**Rămâne deschis:**
+
+- Conturile sunt locale, fără server. Adminul vede doar cântările trimise din același browser, iar cine are acces la
+  browser poate modifica localStorage. Pentru conturi reale ar fi nevoie de un backend.
+- Favoritele rămân ale browserului, nu ale contului.
+- De verificat de mine: fluxul de mai sus pe telefon și pe Pages (HTTPS); machetele noi în excalidraw.com.
+
+---
+
 ## 2026-12-17: Serviciu de dezvoltare cu Node în Docker (`yarn dev` în container)
 
 **Cerere:** după `docker compose exec app sh`, comenzile `yarn` și `yarn dev` dădeau `yarn: not found`. Am cerut un

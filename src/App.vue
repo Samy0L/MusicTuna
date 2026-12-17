@@ -1,15 +1,25 @@
 <script setup>
+import { computed } from 'vue'
 import AppNav from './components/AppNav.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import { useAuth } from './composables/useAuth.js'
 import { useConfirm } from './composables/useConfirm.js'
+import { useSongs } from './composables/useSongs.js'
 
+const { isAdmin } = useAuth()
+const { pendingSongs } = useSongs()
 const { request, answer } = useConfirm()
 
-const navItems = [
+// A patra intrare depinde de rol: „Cont” pentru vizitator și utilizator, „Aprobări” pentru admin
+// (cu numărul de cântări care așteaptă). Pe mobil rămân 4 butoane.
+const navItems = computed(() => [
   { to: '/acordor', label: 'Acordor', icon: 'gauge' },
   { to: '/cantari', label: 'Cântări', icon: 'music' },
   { to: '/instrumente', label: 'Instrumente', icon: 'grid' },
-]
+  isAdmin.value
+    ? { to: '/admin', label: 'Aprobări', icon: 'shield', badge: pendingSongs.value.length }
+    : { to: '/autentificare', label: 'Cont', icon: 'user' },
+])
 </script>
 
 <template>

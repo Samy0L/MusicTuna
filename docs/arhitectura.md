@@ -7,17 +7,18 @@ flowchart TD
     App["App.vue<br/>AppNav + RouterView"] --> Router["src/router.js<br/>Vue Router"]
     Router --> Views["src/views/*View.vue<br/>câte unul pe rută"]
     Views --> Components["src/components/*.vue<br/>props ↓ · emits ↑"]
-    Views --> Composables["src/composables/<br/>useSongs · useTuner · useMetronome · usePersistentRef"]
-    Composables --> Lib["src/lib/<br/>pitch.js · theory.js · songs.js · storage.js"]
+    Router -. "beforeEach: requiresAuth / requiresAdmin" .-> Composables
+    Views --> Composables["src/composables/<br/>useAuth · useSongs · useTuner · useMetronome · usePersistentRef"]
+    Composables --> Lib["src/lib/<br/>auth.js · pitch.js · theory.js · songs.js · storage.js"]
     Components --> Lib
     Composables --> Mic[("Microfon<br/>Web Audio API")]
     Composables --> Store[("localStorage")]
 ```
 
-- **`src/lib/`**: funcții pure, fără Vue și fără browser. Aici e logica importantă (YIN, transpunere, căutare),
-  testată direct în `tests/pitch.test.js`, `tests/theory.test.js` și `tests/songs.test.js`.
-- **`src/composables/`**: stare reactivă și efecte (microfon, sunet, salvare). `useSongs` ține starea la nivel de modul,
-  deci toate ecranele văd aceleași cântări fără Pinia.
+- **`src/lib/`**: funcții pure, fără Vue. Aici e logica importantă (YIN, transpunere, căutare, permisiuni, parole),
+  testată direct în `tests/pitch.test.js`, `tests/theory.test.js`, `tests/songs.test.js` și `tests/auth.test.js`.
+- **`src/composables/`**: stare reactivă și efecte (microfon, sunet, salvare, sesiune). `useSongs` și `useAuth` țin
+  starea la nivel de modul, deci toate ecranele, meniul și routerul văd aceleași date fără Pinia.
 - **`src/components/`**: blocuri care se repetă. Primesc date prin **props** și anunță acțiunile prin **emits**.
 - **`src/views/`**: un fișier pentru fiecare ecran. Leagă composables de componente.
 
@@ -27,30 +28,51 @@ flowchart TD
 |---|---|---|---|
 | Acordor | `/acordor` (și `/` → redirect) | `TunerView.vue` | [acordor](machete/acordor.excalidraw) |
 | Cântări | `/cantari` | `SongsView.vue` | [cantari](machete/cantari.excalidraw) |
-| Cântare nouă | `/cantari/nou` | `SongNewView.vue` | [cantare-noua](machete/cantare-noua.excalidraw) |
+| Cântare nouă | `/cantari/nou` (cere cont) | `SongNewView.vue` | [cantare-noua](machete/cantare-noua.excalidraw) |
 | Cântare | `/cantari/:id` (`props: true`) | `SongView.vue` | [cantare](machete/cantare.excalidraw) |
 | Instrumente | `/instrumente` | `ToolsView.vue` | [instrumente](machete/instrumente.excalidraw) |
 | Metronom | `/instrumente/metronom` | `MetronomeView.vue` | [metronom](machete/metronom.excalidraw) |
+| Autentificare | `/autentificare` (`?inapoi=` → prop `redirect`) | `LoginView.vue` | [autentificare](machete/autentificare.excalidraw) |
+| Aprobări | `/admin` (doar admin) | `AdminView.vue` | [admin](machete/admin.excalidraw) |
 | Pagină negăsită | orice altă adresă | `NotFoundView.vue` | — |
 
 Toate ecranele, în afară de acordor, se încarcă la cerere (`() => import(...)`), deci Vite le pune în fișiere JS separate.
-`router.afterEach` scrie `meta.title` în titlul tabului.
+`router.afterEach` scrie `meta.title` în titlul tabului. `router.beforeEach` verifică `meta.requiresAuth` și
+`meta.requiresAdmin`: fără contul potrivit, trimite la `/autentificare?inapoi=<ruta cerută>`.
+
+## Conturi, roluri și aprobare
+
+| Rol | Cum ajungi | Ce poate |
+|---|---|---|
+| Vizitator | fără login | acordor, metronom, cântările publicate, favorite, transpunere |
+| Utilizator | cont nou din `/autentificare` | tot ce poate vizitatorul, plus cântări noi (status `pending`), vede și șterge cântările lui |
+| Admin | contul fix `admin@gmail.com` | cântările lui se publică direct (`approved`); aprobă sau respinge cântările `pending` în `/admin`; șterge orice cântare care nu e demo |
+
+- Regulile stau în `src/lib/songs.js`: `canViewSong`, `canDeleteSong`, `visibleSongs`, `songBadge`, `songStatus`.
+  `useSongs` le aplică: `songs` conține doar ce poate vedea utilizatorul curent, iar `approveSong`/`rejectSong`
+  refuză orice cont care nu e admin.
+- O cântare `pending` sau `rejected` o văd doar autorul și adminul. Cântările salvate înainte de conturi nu au
+  status și contează ca publicate (fără autor, deci doar adminul le poate șterge).
+- Parolele: PBKDF2-SHA-256, 100 000 de iterații, sare aleatoare pe cont (Web Crypto, fără dependențe). Contul de admin
+  are în cod doar sarea și hash-ul. `isStoredAccount` respinge orice cont salvat cu rolul `admin`.
+- Meniul are mereu 4 intrări: a patra e „Cont” sau, pentru admin, „Aprobări” cu numărul cântărilor care așteaptă.
 
 ## Componente
 
 | Componentă | Props | Emits | Folosită în |
 |---|---|---|---|
-| `SongCard` | `song`, `favorite` | `open(id)`, `toggle-favorite(id)` | Cântări |
-| `ChipGroup` | `options`, `modelValue`, `label` | `update:modelValue` | Cântări, Cântare, Cântare nouă, Metronom |
+| `SongCard` | `song`, `favorite`, `badge` | `open(id)`, `toggle-favorite(id)` | Cântări |
+| `ApprovalCard` | `song` | `open(id)`, `approve(id)`, `reject(id)` | Aprobări |
+| `ChipGroup` | `options`, `modelValue`, `label` | `update:modelValue` | Cântări, Cântare, Cântare nouă, Metronom, Autentificare |
 | `SearchInput` | `modelValue`, `placeholder`, `label` | `update:modelValue` | Cântări |
 | `KeyPicker` | `modelValue`, `originalKey`, `label` | `update:modelValue` | Cântare, Cântare nouă |
 | `StringButton` | `note`, `octave`, `number`, `selected`, `detected` | `select(număr)` | Acordor |
 | `ToolCard` | `tool` | `open(tool)` | Instrumente |
-| `EmptyState` | `title`, `message`, `actionLabel` | `action` | Cântări, Cântare, 404 |
+| `EmptyState` | `title`, `message`, `actionLabel` | `action` | Cântări, Cântare, Aprobări, 404 |
 | `PageHeader` | `title`, `subtitle`, `backTo` (+ slot `actions`) | — | toate ecranele |
 | `ChordSheet` | `lines`, `showChords`, `size` | — | Cântare, Cântare nouă |
 | `TunerGauge` | `cents`, `inTune` | — | Acordor |
-| `AppNav` | `items` | — | App |
+| `AppNav` | `items` (cu `badge` opțional) | — | App |
 | `AppIcon` | `name`, `size`, `filled` | — | peste tot |
 
 ## Fluxul acordorului
@@ -74,7 +96,9 @@ schimbă niciodată; tonalitatea de citire se salvează separat, pentru fiecare 
 
 | Cheie | Conținut |
 |---|---|
-| `musictuna.songs.v1` | cântările tale `{ id, title, key, text, demo: false, createdAt }` |
+| `musictuna.songs.v1` | cântările adăugate `{ id, title, key, text, demo: false, status, authorEmail, authorName, createdAt, reviewedAt? }` |
+| `musictuna.accounts.v1` | conturile de utilizator `{ id, name, email, role: 'user', salt, passwordHash, createdAt }` |
+| `musictuna.session.v1` | `{ email }` al contului conectat sau `null` |
 | `musictuna.favorites.v1` | lista de id-uri favorite |
 | `musictuna.readingKeys.v1` | `{ [id]: tonalitate }` pentru citire |
 | `musictuna.a4`, `musictuna.tuning` | calibrarea și acordajul acordorului |
@@ -108,6 +132,7 @@ Valorile corupte sau invalide sunt ignorate la citire și se folosesc valorile i
 | Decizie | Motiv |
 |---|---|
 | Fără backend | Toate funcțiile merg local. Nu trimitem audio pe server, deci latența rămâne mică și nu avem date private de protejat. |
+| Conturi locale, fără server | Arată rolurile și fluxul de aprobare fără backend. Limita e clară: conturile și aprobările există doar în browserul curent (adminul vede doar cântările trimise din același browser), iar cine are acces la browser poate modifica localStorage. Pentru conturi reale e nevoie de un server care verifică parola și rolul. |
 | Composables în loc de Pinia | Starea e mică. Un `ref` la nivel de modul e suficient și ușor de explicat. |
 | `createWebHistory` + `404.html` | Adrese curate (`/cantari/nou`) atât pe Pages, cât și în nginx. |
 | `AnalyserNode` în loc de `AudioWorklet` | E mai simplu. 4096 de eșantioane la fiecare cadru de animație sunt suficiente pentru acordaj. |

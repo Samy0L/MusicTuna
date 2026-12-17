@@ -6,16 +6,21 @@ import AppIcon from './AppIcon.vue'
 const props = defineProps({
   song: { type: Object, required: true }, // { id, title, key, text, demo }
   favorite: { type: Boolean, default: false },
+  // { label, tone }, calculat de părinte cu songBadge(). Fără el: „Demo” sau „A mea”.
+  badge: { type: Object, default: null },
 })
 const emit = defineEmits(['open', 'toggle-favorite'])
 
 const preview = computed(() => firstLyricLine(props.song.text))
-const shownBadge = computed(() =>
-  props.song.demo ? { label: 'Demo', tone: 'violet' } : { label: 'A mea', tone: 'accent' },
+const shownBadge = computed(
+  () => props.badge ?? (props.song.demo ? { label: 'Demo', tone: 'violet' } : { label: 'A mea', tone: 'accent' }),
 )
 const TONES = {
   violet: 'bg-violet/12 text-violet',
   accent: 'bg-accent/12 text-accent',
+  warn: 'bg-warn/12 text-warn',
+  danger: 'bg-danger/12 text-danger',
+  muted: 'bg-elevated text-muted',
 }
 </script>
 
@@ -36,7 +41,7 @@ const TONES = {
       </span>
       <span
         class="badge"
-        :class="TONES[shownBadge.tone]"
+        :class="TONES[shownBadge.tone] ?? TONES.muted"
       >
         {{ shownBadge.label }}
       </span>

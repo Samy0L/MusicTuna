@@ -7,19 +7,28 @@ import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SearchInput from '../components/SearchInput.vue'
 import SongCard from '../components/SongCard.vue'
+import { useAuth } from '../composables/useAuth.js'
 import { useSongs } from '../composables/useSongs.js'
-import { filterSongs, SONG_FILTERS, songCountLabel } from '../lib/songs.js'
+import { filterSongs, songBadge, songCountLabel, songFilters } from '../lib/songs.js'
 
 const router = useRouter()
+const { currentUser } = useAuth()
+// `songs` conține deja doar ce poate vedea utilizatorul curent (publicate + ale lui).
 const { songs, favorites, isFavorite, toggleFavorite } = useSongs()
 
 const query = ref('')
 const filter = ref('toate')
-const filters = ref(SONG_FILTERS)
+// „Ale mele” apare doar cu un cont conectat.
+const filters = computed(() => songFilters(Boolean(currentUser.value)))
 
-// Lista afișată se recalculează automat când se schimbă căutarea, filtrul sau favoritele.
+// Lista afișată se recalculează automat când se schimbă căutarea, filtrul, favoritele sau contul.
 const visible = computed(() =>
-  filterSongs(songs.value, { query: query.value, filter: filter.value, favorites: favorites.value }),
+  filterSongs(songs.value, {
+    query: query.value,
+    filter: filter.value,
+    favorites: favorites.value,
+    user: currentUser.value,
+  }),
 )
 
 const subtitle = computed(() => `${songCountLabel(songs.value.length)}, ${favorites.value.length} la favorite`)
@@ -82,6 +91,7 @@ function resetFilters() {
     >
       <SongCard
         :song="song"
+        :badge="songBadge(song, currentUser)"
         :favorite="isFavorite(song.id)"
         @open="openSong"
         @toggle-favorite="toggleFavorite"

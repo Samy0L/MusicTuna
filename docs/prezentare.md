@@ -27,5 +27,10 @@ Regula cursului: ce nu poți explica nu se punctează. Pentru fiecare bloc, desc
   iar Vue Router citește adresa în browser. În Docker, același rol îl are `try_files` din `nginx.conf`.
 - **Cum ai testat acordorul fără chitară?** Cu sinusoide generate în test (`tests/pitch.test.js`). Spune clar că
   testele nu înlocuiesc o probă cu instrumentul real.
+- **Cât de sigure sunt conturile?** Deloc, ca securitate reală: totul stă în localStorage, fără server. Parolele sunt
+  salvate ca hash PBKDF2 cu sare, nu în clar, dar cine are acces la browser poate modifica sesiunea. Conturile arată
+  rolurile și fluxul de aprobare; pentru conturi reale e nevoie de un backend care verifică parola și rolul.
+- **Cum oprești un vizitator să intre pe `/admin`?** Cu `meta.requiresAdmin` pe rută și `router.beforeEach`, care îl
+  trimite la `/autentificare?inapoi=/admin`. `useSongs` refuză oricum aprobarea dacă utilizatorul nu e admin.
 - **Ce face `min-w-0`?** Elementele dintr-o grilă nu se micșorează implicit sub lățimea conținutului; `min-w-0` le
   permite, deci pagina nu iese din ecranul de 375 px.

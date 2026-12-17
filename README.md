@@ -7,6 +7,10 @@ Acordor de chitară cu microfonul și carte de cântări cu transpunere, constru
 - **Cântări**: căutare fără diacritice, filtre, favorite, acordurile deasupra versurilor, transpunere ±1 semiton,
   cântări noi cu validarea acordurilor și previzualizare.
 - **Instrumente**: metronom (40–220 BPM, măsuri, tap tempo). Alte unelte sunt marcate „În lucru”.
+- **Conturi (opționale)**: fără cont folosești tot, mai puțin adăugarea de cântări. Un utilizator adaugă cântări care
+  așteaptă aprobarea; adminul le aprobă sau le respinge în ecranul Aprobări, iar cântările lui se publică direct.
+
+Cont de admin pentru demonstrație: **`admin@gmail.com`**, parola **`1234`**. Conturile sunt locale (vezi Limitări).
 
 Publicat pe GitHub Pages după primul push pe `main`: `https://<utilizator>.github.io/MusicTuna/`.
 
@@ -85,6 +89,8 @@ Activare, o singură dată: **Settings → Pages → Source: GitHub Actions**. N
 
 ## Limitări
 
-- Datele stau în browserul curent (localStorage), fără cont și fără sincronizare.
+- Datele stau în browserul curent (localStorage), fără sincronizare.
+- Conturile și aprobările sunt locale, fără server: adminul vede doar cântările trimise din același browser. Parolele
+  sunt salvate ca hash PBKDF2, dar oricine are acces la browser poate modifica localStorage, deci nu e securitate reală.
 - Acuratețea acordorului a fost testată doar cu semnale sintetice, nu încă cu o chitară reală.
 - Proiectul provine din MusicMind (Flutter). Aceasta este versiunea web, rescrisă pentru cerințele cursului.

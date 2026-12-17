@@ -7,9 +7,9 @@ Statusul de mai jos reflectă repo-ul la data de 16 decembrie 2026. „Verificat
 | Machetele în Excalidraw: toate ecranele | 1 | [`docs/machete/`](machete/): 6 fișiere `.excalidraw`, fiecare cu cadre de 375 și 1280 px și note despre componente | Făcut. Fișierele au fost deschise cu biblioteca Excalidraw 0.18.1 (`restore` + `exportToSvg`). Trebuie revizuite de tine în excalidraw.com. |
 | Repo pentru agent: `AGENTS.md`, `docs/`, un skill propriu, `bin/check` | 1 | [`AGENTS.md`](../AGENTS.md), [`docs/`](.), [`.claude/skills/ecran-nou/SKILL.md`](../.claude/skills/ecran-nou/SKILL.md), [`bin/check`](../bin/check) | Făcut. `bin/check` rulează: structură, ESLint, Vitest, build. |
 | Docker și GitHub Pages | 1 | [`Dockerfile`](../Dockerfile), [`compose.yaml`](../compose.yaml), [`nginx.conf`](../nginx.conf), [`deploy-pages.yml`](../.github/workflows/deploy-pages.yml) | Făcut. Docker verificat local, cu două servicii. `web` (nginx): imaginea pornește și toate rutele răspund 200 pe 8080. `app` (Node 22 + yarn): în `docker compose exec app sh` merg `yarn`, `yarn dev` (5173, cu reîncărcare la salvare), `yarn lint`, `yarn test` și `sh bin/check`. Pages publicat la <https://samy0l.github.io/MusicTuna/> (vezi mai jos). |
-| Ecranele în Vue 3 și Tailwind: cel puțin 3, la 375 și 1280 px, fiecare cu ruta lui | 2 | 6 ecrane + 404 în [`src/views/`](../src/views), rutele în [`src/router.js`](../src/router.js), capturi în [`docs/capturi/`](capturi/) | Făcut. Capturi la 375 și 1280 px pentru toate cele 6 ecrane, verificate vizual. |
+| Ecranele în Vue 3 și Tailwind: cel puțin 3, la 375 și 1280 px, fiecare cu ruta lui | 2 | 8 ecrane + 404 în [`src/views/`](../src/views), rutele în [`src/router.js`](../src/router.js), capturi în [`docs/capturi/`](capturi/) | Făcut. Capturi la 375 și 1280 px pentru primele 6 ecrane, verificate vizual; Autentificare și Aprobări nu au încă. |
 | Reactivitate: `v-model`, `v-for` din `ref`, `v-if`, evenimente | 1,5 | vezi tabelul de mai jos | Făcut și testat în `tests/views.test.js`. |
-| Componente: cel puțin 5 proprii, din blocurile care se repetă, cu props și emits | 2 | 12 componente în [`src/components/`](../src/components), 7 cu emits; tabelul din [`arhitectura.md`](arhitectura.md#componente) | Făcut. Props și emits testate în `tests/components.test.js`. |
+| Componente: cel puțin 5 proprii, din blocurile care se repetă, cu props și emits | 2 | 14 componente în [`src/components/`](../src/components), 9 cu emits; tabelul din [`arhitectura.md`](arhitectura.md#componente) | Făcut. Props și emits testate în `tests/components.test.js`. |
 | Toggl, `docs/ai-log.md`, commit-uri | 1,5 | [`ai-log.md`](ai-log.md), istoricul git (commit-uri mici, în română) | `ai-log` și commit-urile sunt făcute. **Toggl îl ții tu** (aplicația nu poate fi verificată din cod). |
 
 ## Reactivitate: unde să arăți la prezentare
@@ -17,6 +17,7 @@ Statusul de mai jos reflectă repo-ul la data de 16 decembrie 2026. „Verificat
 | Cerință | Exemplu în cod |
 |---|---|
 | `v-model` | `SongsView.vue`: `<SearchInput v-model="query">` și `<ChipGroup v-model="filter">`; `TunerView.vue`: `<select v-model="tuningId">`, `<input v-model.number="a4" type="range">`; `SongNewView.vue`: titlu, textarea, tonalitate |
+| `v-model` în formularul de login | `LoginView.vue`: email, parolă, nume (`input`) și modul „Intră în cont” / „Cont nou” (`ChipGroup`) |
 | `v-model` pe componentă proprie | `SearchInput`, `ChipGroup`, `KeyPicker`: prop `modelValue` + `emit('update:modelValue', …)` |
 | `v-for` dintr-un `ref` | `ToolsView.vue`: `v-for="tool in tools"`, unde `tools = ref([...])`; `SongsView.vue`: `v-for="song in visible"` (computed din ref-urile `query`, `filter`, `songs`) |
 | `v-if` | `SongsView.vue`: lista sau `EmptyState`; `TunerView.vue`: eroarea de microfon, „Acordat”; `SongView.vue`: „Revino la C”, coșul doar la cântările tale |
@@ -45,3 +46,6 @@ necompilate (`/src/main.js`), iar pagina rămâne albă. Repo-ul are deja workfl
    rezultatul în `ai-log.md`. Până atunci, acuratețea pe instrument real nu e dovedită.
 4. Completează în `ai-log.md` propriile observații: ce ai verificat, ce ai schimbat, ce n-ai acceptat de la agent.
    Bifează lista de acolo (punctul despre Pages poate fi bifat, cu adresa de mai sus).
+5. **Testează conturile de mână:** cont nou → cântare nouă („În așteptare”) → deconectare (nu se mai vede) →
+   `admin@gmail.com` / `1234` → Aprobări → Aprobă → deconectare (se vede). Pregătește-te să explici de ce conturile
+   locale nu sunt securitate reală (vezi „Decizii” în [`arhitectura.md`](arhitectura.md)).

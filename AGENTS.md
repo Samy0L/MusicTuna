@@ -11,6 +11,8 @@ Aplicație web pentru chitariști, în **Vue 3 + Vue Router + Tailwind CSS 4** (
 - **Cântări**: bibliotecă locală (localStorage), căutare fără diacritice, favorite, citire cu acordurile deasupra
   versurilor, transpunere ±1 semiton care păstrează scrierea corectă a acordurilor.
 - **Instrumente**: metronom funcțional. Detectarea acordurilor, armonizarea și transcrierea sunt marcate „În lucru”.
+- **Conturi (opționale)**: vizitator, utilizator, admin (`admin@gmail.com`, fix). Cântarea unui utilizator așteaptă
+  aprobarea adminului în `/admin`; a adminului se publică direct. Regulile stau în `src/lib/songs.js` și `src/lib/auth.js`.
 
 Este copia de curs a proiectului MusicMind (Flutter). Codul Flutter/FastAPI nu face parte din acest repo.
 
@@ -34,9 +36,9 @@ lista oficială de pachete este `package-lock.json`.
 |---|---|
 | `src/views/` | câte un fișier pentru fiecare ecran (rută) |
 | `src/components/` | componente refolosibile, cu props și emits |
-| `src/composables/` | stare și efecte: `useSongs`, `useTuner`, `useMetronome`, `usePersistentRef` |
-| `src/lib/` | logică pură, fără Vue: `pitch.js`, `theory.js`, `songs.js`, `storage.js` |
-| `src/router.js` | rutele, cu `name` și `meta.title` |
+| `src/composables/` | stare și efecte: `useAuth`, `useSongs`, `useTuner`, `useMetronome`, `usePersistentRef` |
+| `src/lib/` | logică pură, fără Vue: `auth.js`, `pitch.js`, `theory.js`, `songs.js`, `storage.js` |
+| `src/router.js` | rutele, cu `name`, `meta.title` și `meta.requiresAuth` / `meta.requiresAdmin` |
 | `tests/` | Vitest + Vue Test Utils |
 | `docs/machete/` | machetele Excalidraw, câte una pentru fiecare rută |
 | `docs/` | arhitectură, cerințe, jurnal AI, capturi |
@@ -62,6 +64,8 @@ lista oficială de pachete este `package-lock.json`.
 
 ## Limitări cunoscute
 
-- Datele stau doar în browserul curent (localStorage); nu există cont, sincronizare sau backup.
+- Datele stau doar în browserul curent (localStorage); nu există server, sincronizare sau backup.
+- Conturile sunt locale: adminul vede doar cântările trimise din același browser, iar localStorage poate fi modificat
+  de oricine are acces la browser. Nu prezenta conturile ca securitate reală.
 - Acuratețea și latența acordorului nu au fost măsurate cu o chitară reală; testele folosesc semnale sintetice.
 - Vocabularul de acorduri e definit în `src/lib/theory.js` (`SUFFIX_RE`). Simbolurile nesuportate sunt respinse la salvare.

@@ -12,7 +12,10 @@ const fail = (message) => {
 
 // 1. Ecrane: fiecare rută cu nume (în afară de 404) are macheta ei.
 const router = readFileSync('src/router.js', 'utf8')
-const routeNames = [...router.matchAll(/name: '([^']+)'/g)].map((match) => match[1]).filter((name) => name !== 'negasit')
+// Set: un nume poate apărea și într-o redirecționare (ex. `{ name: 'autentificare', query }`), nu doar în rută.
+const routeNames = [...new Set([...router.matchAll(/name: '([^']+)'/g)].map((match) => match[1]))].filter(
+  (name) => name !== 'negasit',
+)
 if (routeNames.length >= 3) ok(`${routeNames.length} ecrane cu rută proprie: ${routeNames.join(', ')}`)
 else fail(`sunt doar ${routeNames.length} ecrane cu rută; cerința este de minimum 3`)
 

@@ -2,7 +2,8 @@
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 
-// items: [{ to: '/acordor', label: 'Acordor', icon: 'gauge' }]
+// items: [{ to: '/acordor', label: 'Acordor', icon: 'gauge', badge: 0 }]
+// `badge` (opțional): un număr afișat lângă iconiță, de ex. câte cântări așteaptă aprobarea.
 defineProps({
   items: { type: Array, required: true },
 })
@@ -32,7 +33,7 @@ const isActive = (to) => route.path === to || route.path.startsWith(`${to}/`)
       >
       <span class="hidden font-serif text-xl font-bold lg:inline">MusicTuna</span>
     </RouterLink>
-    <ul class="grid grid-cols-3 md:flex md:flex-col md:gap-1 md:px-2 md:pt-3 lg:px-3">
+    <ul class="grid grid-cols-4 md:flex md:flex-col md:gap-1 md:px-2 md:pt-3 lg:px-3">
       <li
         v-for="item in items"
         :key="item.to"
@@ -57,8 +58,17 @@ const isActive = (to) => route.path === to || route.path.startsWith(`${to}/`)
               :name="item.icon"
               :size="20"
             />
+            <span
+              v-if="item.badge"
+              class="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-warn px-1 text-[10px] leading-none font-bold text-bg tabular-nums lg:hidden"
+            >{{ item.badge }}<span class="sr-only"> în așteptare</span></span>
           </span>
           <span>{{ item.label }}</span>
+          <!-- Pe desktop, numărul stă la capătul rândului, ca să nu acopere iconița. -->
+          <span
+            v-if="item.badge"
+            class="ml-auto hidden h-5 min-w-5 place-items-center rounded-[4px] bg-warn/15 px-1.5 text-xs font-semibold text-warn tabular-nums lg:grid"
+          >{{ item.badge }}<span class="sr-only"> în așteptare</span></span>
         </RouterLink>
       </li>
     </ul>

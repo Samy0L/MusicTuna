@@ -5,12 +5,15 @@ import ChipGroup from '../components/ChipGroup.vue'
 import ChordSheet from '../components/ChordSheet.vue'
 import KeyPicker from '../components/KeyPicker.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { useAuth } from '../composables/useAuth.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useSongs } from '../composables/useSongs.js'
 import { validateSong } from '../lib/songs.js'
 import { diatonicChords, isChord, parseChart, validateChart } from '../lib/theory.js'
 
+// Ruta cere cont (meta.requiresAuth): aici există mereu un utilizator conectat.
 const router = useRouter()
+const { isAdmin } = useAuth()
 const { addSong } = useSongs()
 const { confirm } = useConfirm()
 
@@ -62,6 +65,7 @@ function save() {
   submitted.value = true
   if (errors.value.length) return
   const song = addSong({ title: title.value, key: key.value, text: text.value })
+  if (!song) return
   saved = true
   router.push({ name: 'cantare', params: { id: song.id } })
 }
@@ -91,6 +95,17 @@ onBeforeRouteLeave(() => {
       novalidate
       @submit.prevent="save"
     >
+      <p
+        class="notice"
+        :class="isAdmin ? 'border-line-strong text-muted' : 'border-warn/40 bg-warn/8 text-warn'"
+      >
+        {{
+          isAdmin
+            ? 'Ești admin: cântarea se publică direct, fără aprobare.'
+            : 'Cântarea ajunge la admin spre aprobare. Până atunci o vezi doar tu, marcată „În așteptare”.'
+        }}
+      </p>
+
       <label class="block">
         <span class="label">Titlu</span>
         <input

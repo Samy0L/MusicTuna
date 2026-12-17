@@ -1,6 +1,7 @@
 // Teste pentru componente: verifică props (ce afișează) și emits (ce evenimente trimit părintelui).
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import ApprovalCard from '../src/components/ApprovalCard.vue'
 import ChipGroup from '../src/components/ChipGroup.vue'
 import ChordSheet from '../src/components/ChordSheet.vue'
 import ConfirmDialog from '../src/components/ConfirmDialog.vue'
@@ -34,6 +35,43 @@ describe('SongCard', () => {
     expect(wrapper.emitted('open')).toEqual([[song.id]])
     expect(wrapper.emitted('toggle-favorite')).toEqual([[song.id]])
     expect(heart.attributes('aria-pressed')).toBe('true')
+  })
+
+  it('afișează eticheta primită de la părinte, cu culoarea ei', () => {
+    const wrapper = mount(SongCard, { props: { song, badge: { label: 'În așteptare', tone: 'warn' } } })
+    const badge = wrapper.find('.badge')
+    expect(badge.text()).toBe('În așteptare')
+    expect(badge.classes()).toContain('text-warn')
+  })
+})
+
+describe('ApprovalCard', () => {
+  const song = {
+    id: 'c-1',
+    title: 'Cântec trimis',
+    key: 'G',
+    text: '[G]Primul [D]vers',
+    authorName: 'Ana',
+    authorEmail: 'ana@exemplu.ro',
+    createdAt: '2026-12-16T10:00:00Z',
+  }
+
+  it('afișează titlul, autorul și primul vers', () => {
+    const wrapper = mount(ApprovalCard, { props: { song } })
+    expect(wrapper.text()).toContain('Cântec trimis')
+    expect(wrapper.text()).toContain('Trimisă de Ana (ana@exemplu.ro)')
+    expect(wrapper.text()).toContain('Primul vers')
+  })
+
+  it('emite open, approve și reject cu id-ul cântării, fără să modifice cântarea', async () => {
+    const wrapper = mount(ApprovalCard, { props: { song } })
+    await wrapper.find('button').trigger('click')
+    await wrapper.find('[aria-label="Aprobă „Cântec trimis”"]').trigger('click')
+    await wrapper.find('[aria-label="Respinge „Cântec trimis”"]').trigger('click')
+    expect(wrapper.emitted('open')).toEqual([['c-1']])
+    expect(wrapper.emitted('approve')).toEqual([['c-1']])
+    expect(wrapper.emitted('reject')).toEqual([['c-1']])
+    expect(song).not.toHaveProperty('status')
   })
 })
 

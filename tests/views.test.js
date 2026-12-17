@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../src/App.vue'
+import { useAuth } from '../src/composables/useAuth.js'
 import { createAppRouter, routes } from '../src/router.js'
 
 async function renderAt(path) {
@@ -14,12 +15,24 @@ async function renderAt(path) {
   return { wrapper, router }
 }
 
+// Hash-ul parolei (PBKDF2) rulează în afara cozii de promisiuni Vue: așteptăm până apare rezultatul.
+async function until(predicate, timeout = 5000) {
+  const start = Date.now()
+  while (!predicate()) {
+    if (Date.now() - start > timeout) throw new Error('condiția nu s-a îndeplinit la timp')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    await flushPromises()
+  }
+}
+
 const buttonWithText = (wrapper, text) => wrapper.findAll('button').find((b) => b.text() === text)
 
 beforeEach(() => {
   document.body.innerHTML = ''
   // jsdom nu implementează derularea; routerul o cere la fiecare navigare (scrollBehavior).
   window.scrollTo = () => {}
+  // Starea de autentificare e la nivel de modul: fiecare test începe ca vizitator.
+  useAuth().logout()
 })
 
 describe('rute', () => {
@@ -32,6 +45,8 @@ describe('rute', () => {
       'cantare',
       'instrumente',
       'metronom',
+      'autentificare',
+      'admin',
       'negasit',
     ])
     named.forEach((route) => expect(route.meta.title).toBeTruthy())
@@ -93,6 +108,7 @@ describe('Cântări', () => {
   })
 
   it('creează o cântare nouă, validează acordurile și o deschide după salvare', async () => {
+    expect(await useAuth().register({ name: 'Test', email: 'test@exemplu.ro', password: 'parola1' })).toEqual([])
     const { wrapper, router } = await renderAt('/cantari/nou')
     await wrapper.find('textarea').setValue('[C]Primul [Hm]vers')
     expect(wrapper.text()).toContain('acordul „Hm” nu e recunoscut')
@@ -125,8 +141,96 @@ describe('Instrumente', () => {
   })
 })
 
-describe('Cântare: ștergere', () => {
+describe('Conturi și aprobare', () => {
+  it('trimite vizitatorul la autentificare când vrea să adauge o cântare', async () => {
+    const { wrapper, router } = await renderAt('/cantari/nou')
+    expect(router.currentRoute.value.name).toBe('autentificare')
+    expect(router.currentRoute.value.query.inapoi).toBe('/cantari/nou')
+    expect(wrapper.text()).toContain('Intră în cont ca să continui.')
+  })
+
+  it('nu deschide ecranul Aprobări fără contul de admin', async () => {
+    const { router } = await renderAt('/admin')
+    expect(router.currentRoute.value.name).toBe('autentificare')
+  })
+
+  it('respinge o parolă greșită pentru admin, fără să spună care câmp e greșit', async () => {
+    const { wrapper, router } = await renderAt('/autentificare')
+    await wrapper.find('input[type="email"]').setValue('admin@gmail.com')
+    await wrapper.find('input[type="password"]').setValue('0000')
+    await wrapper.find('form').trigger('submit')
+    await until(() => wrapper.find('[role="alert"]').exists())
+    expect(wrapper.find('[role="alert"]').text()).toBe('Email sau parolă greșită.')
+    expect(router.currentRoute.value.name).toBe('autentificare')
+  })
+
+  it('utilizatorul trimite o cântare, adminul o aprobă, apoi o vede oricine', async () => {
+    // 1. Cont nou din formular; după înregistrare revine la cântarea nouă.
+    let { wrapper, router } = await renderAt('/cantari/nou')
+    await buttonWithText(wrapper, 'Cont nou').trigger('click')
+    await wrapper.find('input[autocomplete="name"]').setValue('Ana')
+    await wrapper.find('input[type="email"]').setValue('ana@exemplu.ro')
+    await wrapper.find('input[type="password"]').setValue('parola1')
+    await wrapper.find('form').trigger('submit')
+    await until(() => router.currentRoute.value.name === 'cantare-noua')
+    expect(wrapper.text()).toContain('Cântarea ajunge la admin spre aprobare.')
+
+    await wrapper.find('input[type="text"]').setValue('Cântecul Anei')
+    await wrapper.find('textarea').setValue('[G]Vers [D]nou')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('cantare')
+    expect(wrapper.find('[role="status"]').text()).toContain('În așteptare.')
+    const id = router.currentRoute.value.params.id
+
+    // 2. Vizitatorul nu o vede nici în listă, nici prin link.
+    useAuth().logout()
+    ;({ wrapper } = await renderAt('/cantari'))
+    expect(wrapper.text()).not.toContain('Cântecul Anei')
+    ;({ wrapper } = await renderAt(`/cantari/${id}`))
+    expect(wrapper.text()).toContain('Cântarea nu există')
+
+    // 3. Adminul se conectează din formular și ajunge la Aprobări, cu numărul pe meniu.
+    ;({ wrapper, router } = await renderAt('/autentificare'))
+    await wrapper.find('input[type="email"]').setValue('admin@gmail.com')
+    await wrapper.find('input[type="password"]').setValue('1234')
+    await wrapper.find('form').trigger('submit')
+    await until(() => router.currentRoute.value.name === 'admin')
+    // Testele anterioare pot lăsa și alte cântări în așteptare: verificăm că numărul scade cu una.
+    const waiting = () => Number(wrapper.find('nav').text().match(/(\d+) în așteptare/)?.[1] ?? 0)
+    const before = waiting()
+    expect(wrapper.find('nav').text()).toContain('Aprobări')
+    expect(before).toBeGreaterThanOrEqual(1)
+    expect(wrapper.text()).toContain('Trimisă de Ana (ana@exemplu.ro)')
+    await wrapper.find('[aria-label="Aprobă „Cântecul Anei”"]').trigger('click')
+    expect(wrapper.text()).not.toContain('Cântecul Anei')
+    expect(waiting()).toBe(before - 1)
+
+    // 4. După aprobare, vizitatorul o vede.
+    useAuth().logout()
+    ;({ wrapper } = await renderAt('/cantari'))
+    expect(wrapper.text()).toContain('Cântecul Anei')
+    expect(wrapper.text()).toContain('Publicată')
+  })
+
+  it('cântarea adăugată de admin e publicată direct', async () => {
+    expect(await useAuth().login({ email: 'admin@gmail.com', password: '1234' })).toEqual([])
+    const { wrapper, router } = await renderAt('/cantari/nou')
+    expect(wrapper.text()).toContain('Ești admin: cântarea se publică direct')
+    await wrapper.find('input[type="text"]').setValue('Cântecul adminului')
+    await wrapper.find('textarea').setValue('[C]Direct [G]publicat')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('cantare')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+
+    useAuth().logout()
+    const visitor = await renderAt('/cantari')
+    expect(visitor.wrapper.text()).toContain('Cântecul adminului')
+  })
+
   it('ștergerea cere confirmare în dialog: Renunță păstrează cântarea, Șterge o elimină', async () => {
+    expect(await useAuth().login({ email: 'admin@gmail.com', password: '1234' })).toEqual([])
     const { wrapper, router } = await renderAt('/cantari/nou')
     await wrapper.find('input[type="text"]').setValue('De șters')
     await wrapper.find('textarea').setValue('[C]Un [G]vers')
@@ -150,5 +254,17 @@ describe('Cântare: ștergere', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('cantari')
     expect(wrapper.text()).not.toContain('De șters')
+  })
+
+  it('un utilizator conectat care cere Aprobări vede că pagina e doar pentru admin', async () => {
+    expect(await useAuth().register({ name: 'Ion', email: 'ion@exemplu.ro', password: 'parola1' })).toEqual([])
+    const { wrapper, router } = await renderAt('/admin')
+    expect(router.currentRoute.value.name).toBe('autentificare')
+    expect(wrapper.text()).toContain('Pagina cerută e doar pentru admin.')
+    expect(wrapper.text()).toContain('Conectat ca')
+    await buttonWithText(wrapper, 'Deconectare').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('cantari')
+    expect(wrapper.find('nav').text()).toContain('Cont')
   })
 })

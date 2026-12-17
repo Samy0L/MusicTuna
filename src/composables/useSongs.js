@@ -1,6 +1,14 @@
 import { computed, ref, watch } from 'vue'
-import { createSong, DEMO_SONGS, isStoredSong } from '../lib/songs.js'
+import {
+  canDeleteSong,
+  createSong,
+  DEMO_SONGS,
+  isStoredSong,
+  pendingSongs as pendingOf,
+  visibleSongs,
+} from '../lib/songs.js'
 import { loadJson, saveJson } from '../lib/storage.js'
+import { useAuth } from './useAuth.js'
 
 // Starea e definită o singură dată, la nivel de modul: toate ecranele văd aceleași date.
 const userSongs = ref(loadJson('songs.v1', [], (v) => Array.isArray(v) && v.every(isStoredSong)))
@@ -13,23 +21,44 @@ watch(favorites, (value) => saveJson('favorites.v1', value), { deep: true })
 watch(readingKeys, (value) => saveJson('readingKeys.v1', value), { deep: true })
 
 export function useSongs() {
-  const songs = computed(() => [...userSongs.value, ...DEMO_SONGS])
+  const { currentUser, isAdmin } = useAuth()
+
+  // Fiecare vede doar ce are voie: cântările publicate, plus ale lui în așteptare. Adminul vede tot.
+  const songs = computed(() => visibleSongs([...userSongs.value, ...DEMO_SONGS], currentUser.value))
+  const pendingSongs = computed(() => (isAdmin.value ? pendingOf(userSongs.value) : []))
 
   function getSong(id) {
     return songs.value.find((song) => song.id === id) ?? null
   }
 
+  /** Doar cu un cont conectat. Întoarce cântarea salvată sau null. */
   function addSong(fields) {
-    const song = createSong(fields)
+    if (!currentUser.value) return null
+    const song = createSong(fields, currentUser.value)
     userSongs.value.unshift(song)
     return song
   }
 
   function removeSong(id) {
-    userSongs.value = userSongs.value.filter((song) => song.id !== id)
+    const song = userSongs.value.find((s) => s.id === id)
+    if (!song || !canDeleteSong(song, currentUser.value)) return false
+    userSongs.value = userSongs.value.filter((s) => s.id !== id)
     favorites.value = favorites.value.filter((favorite) => favorite !== id)
     delete readingKeys.value[id]
+    return true
   }
+
+  // Doar adminul schimbă statusul. Butoanele apar oricum doar pentru el; verificarea de aici e a doua barieră.
+  function review(id, status) {
+    const song = userSongs.value.find((s) => s.id === id)
+    if (!song || !isAdmin.value) return false
+    song.status = status
+    song.reviewedAt = new Date().toISOString()
+    return true
+  }
+
+  const approveSong = (id) => review(id, 'approved')
+  const rejectSong = (id) => review(id, 'rejected')
 
   function isFavorite(id) {
     return favorites.value.includes(id)
@@ -50,10 +79,13 @@ export function useSongs() {
 
   return {
     songs,
+    pendingSongs,
     favorites,
     getSong,
     addSong,
     removeSong,
+    approveSong,
+    rejectSong,
     isFavorite,
     toggleFavorite,
     readingKey,
